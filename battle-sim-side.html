@@ -92,6 +92,67 @@
   </div>
 
 <script>
+// ── Sushi ID: this game's board on sushigamelab.com ─────────────────────────
+// Everything here is optional. Anywhere else, or when the account service is
+// down, nothing is sent, nothing is shown and the game plays as always.
+// How it works: api/README.md in the sushigamelab repository, "For games".
+const sushiBoard = (() => {
+  const GAME = 'battle-sim', BOARD = 'largest-battle', TOO_SHORT = 10000;   // the board refuses rounds under 10 seconds
+  const SITTING = true;      // true: one run can span several rounds, so short rounds are not lost
+  const label = n => [`${n} beaten in one battle`, `一场打败 ${n} 个`];          // the score in words: [English, Chinese]
+  const place = () => document.getElementById('banner');
+  let run = null, readyAt = Infinity, screen = 0, best = 0, waiting = false;
+
+  if (/^(sushigamelab\.com|localhost|127\.0\.0\.1)$/.test(location.hostname))
+    document.head.append(Object.assign(document.createElement('script'), { src: '/account.js', onload() { if (waiting) open(); } }));
+
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.style.cssText = 'display:none;pointer-events:auto;border:0;border-radius:8px;padding:11px 20px;font:bold 15px/1.3 system-ui,sans-serif;letter-spacing:0;text-transform:none;width:auto';
+  button.onmousedown = event => event.preventDefault();   // keeps the focus off it: Space belongs to the game
+  button.onclick = () => window.SushiID?.open('claim');
+
+  function show(value, { held, weekRank }) {
+    const zh = window.SushiID.lang === 'zh' ? 1 : 0;
+    // With an account the rank is that of the player's best, which may not be this round.
+    const rank = !weekRank ? '' : held ? [` · #${weekRank} this week`, ` · 本周第 ${weekRank} 名`][zh] : [` · you are #${weekRank} this week`, ` · 你现在是本周第 ${weekRank} 名`][zh];
+    button.textContent = label(value)[zh] + rank + (held ? [' — put it on the board', '，点这里上榜'][zh] : '');
+    button.disabled = !held;
+    button.style.background = held ? '#f0c040' : '#1f3b2a';
+    button.style.color = held ? '#111' : '#9fe8b8';
+    button.style.cursor = held ? 'pointer' : 'default';
+    button.style.display = 'block';
+    place().append(button);
+  }
+  function hide() { screen++; button.style.display = 'none'; }
+
+  function open() {               // begins a run; in a sitting, only when none is going
+    if (SITTING && run) return;
+    readyAt = Infinity;
+    waiting = !window.SushiID;    // the round began before the script was there: open() again then
+    if (waiting) return;
+    const mine = run = window.SushiID.startRun(GAME, BOARD);
+    mine.then(() => { if (run === mine) readyAt = performance.now(); });
+  }
+  async function finish(value) {
+    if (SITTING) value = best = Math.max(best, value);
+    if (!run || value < 1) return;
+    const mine = run, now = screen, left = readyAt + TOO_SHORT - performance.now();
+    if (left > 0) {               // in a sitting: try again if the player is still looking at the result by then
+      if (SITTING && left < TOO_SHORT * 2) setTimeout(() => { if (now === screen) finish(value); }, left + 50);
+      return;
+    }
+    run = null;
+    const result = await window.SushiID.finishRun(mine, value);
+    if (!result.ok) return;
+    if (best === value) best = 0;
+    if (now === screen) show(value, result);
+  }
+  window.addEventListener('sgl:claimed', hide);
+  return { start() { hide(); open(); }, open, finish, hide };
+})();
+</script>
+<script>
 /* ===================== DATA (shared with top-down version) ===================== */
 const SKINS = [
   { id:'soldier', name:'Soldier', em:'🪖', hp:100, speed:1.0, size:14, color:'#6b8f3a' },
@@ -590,14 +651,16 @@ function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash
 }
 
 /* ===================== FLOW ===================== */
-function setMode(m){ mode=m; startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
+let army = { red:0, blue:0 };   // how many went into this battle on each side
+function setMode(m){ mode=m; if(m!=='over')sushiBoard.hide(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
   startBtn.classList.toggle('battle',m==='battle');
   document.getElementById('banner').style.display=m==='over'?'flex':'none';
   document.getElementById('hint').style.display=m==='setup'?'block':'none'; }
 function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
-function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); fallBricks=[]; needSupport=true; platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); setMode('battle'); }
+function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); fallBricks=[]; needSupport=true; platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;});
+  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); sushiBoard.start(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
   fallBricks=[]; if(platsSave) plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax}));   // rebuild destroyed structures
   units.forEach(u=>{
@@ -957,7 +1020,10 @@ function updateBattle(dt){
   // remove units that fell far away
   units=units.filter(u=> u.alive || u.deadT < (u.kind==='vehicle'?4:10));   // corpses linger 10s
   const r=units.filter(u=>u.alive&&u.team==='red').length, b=units.filter(u=>u.alive&&u.team==='blue').length;
-  if((r===0||b===0) && units.length){ setMode('over'); const bt=document.getElementById('bTitle');
+  if((r===0||b===0) && units.length){ setMode('over');
+    // the board: how many the winning side beat. In a level only your own win counts.
+    if((r>0||b>0) && (!level || (playerTeam==='red'?r:b)>0)) sushiBoard.finish(r>0?army.blue:army.red);
+    const bt=document.getElementById('bTitle');
     if(level){ const won = playerTeam==='red'? b===0 : r===0;
       bt.textContent = won? '🎉 LEVEL CLEARED' : '💀 DEFEATED'; bt.style.color = won? '#3fb950' : '#f85149'; }
     else if(r===0&&b===0){bt.textContent='Mutual Destruction';bt.style.color='#fff';}
@@ -1452,6 +1518,8 @@ function loop(now){ let dt=(now-last)/1000; last=now; if(dt>0.05)dt=0.05;
   render(); requestAnimationFrame(loop);
 }
 setMode('setup'); randomArmy(); requestAnimationFrame(loop);
+// Placing the army is part of the round: a quick battle after a long setup still counts.
+for(const type of ['pointerdown','keydown']) addEventListener(type,()=>sushiBoard.open());
 </script>
 </body>
 </html>
