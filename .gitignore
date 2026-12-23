@@ -3,6 +3,8 @@
 /*
 # …except the battle simulator files.
 !/battle-sim.html
+!/battle-sim-side.html
+!/zh.js
 !/index.html
 !/iron-tide.html
 !/battleship.html

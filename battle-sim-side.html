@@ -4,17 +4,20 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>2D Battle Simulator — Side View</title>
+<!-- the bar of sushigamelab.com: back, rankings, language, account. On any other site there is no such file, and the game plays without. -->
+<script src="/sushi.js" data-game="battle-sim" data-corner="top-right"></script>
+<script src="zh.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   :root { --bg:#0d1117; --panel:#161b22; --line:#283040; --red:#ff5050; --blue:#4da6ff; --txt:#e6edf3; --dim:#8b949e; }
   html,body { height:100%; }
-  body { background:var(--bg); color:var(--txt); font-family:"Segoe UI",system-ui,sans-serif; display:flex; overflow:hidden; }
-  #panel { width:300px; min-width:300px; height:100vh; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  body { background:var(--bg); color:var(--txt); font-family:"Segoe UI",system-ui,sans-serif; display:flex; overflow:hidden; padding-top:var(--sushi-bar,0px); }
+  #panel { width:300px; min-width:300px; height:100%; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
   #panel h1 { font-size:16px; padding:12px 14px; border-bottom:1px solid var(--line); letter-spacing:.5px; display:flex; gap:8px; align-items:center; }
   #panel h1 small { color:var(--dim); font-weight:400; font-size:11px; }
   .scroll { overflow-y:auto; padding:10px 12px; flex:1; }
   .scroll::-webkit-scrollbar { width:8px; } .scroll::-webkit-scrollbar-thumb { background:#2c333f; border-radius:4px; }
-  .sec { margin-bottom:14px; } .sec > .lbl { font-size:11px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin-bottom:6px; }
+  .sec { margin-bottom:14px; } .sec > .lbl { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin-bottom:6px; }
   .teamrow { display:flex; gap:8px; }
   .teamrow button { flex:1; padding:9px; border:2px solid var(--line); background:#1c2330; color:var(--txt); border-radius:8px; cursor:pointer; font-weight:600; }
   .teamrow button.sel.red { border-color:var(--red); background:rgba(255,80,80,.16); color:#ffb3b3; }
@@ -23,8 +26,8 @@
   .chip { display:flex; align-items:center; gap:7px; padding:7px 8px; border:1px solid var(--line); background:#1c2330; border-radius:7px; cursor:pointer; font-size:12px; user-select:none; position:relative; }
   .chip:hover { border-color:#3d4860; }
   .chip.sel { border-color:#ffd166; background:rgba(255,209,102,.12); box-shadow:0 0 0 1px #ffd16655 inset; }
-  .chip .em { font-size:16px; line-height:1; } .chip .nm { font-weight:600; } .chip .st { color:var(--dim); font-size:10px; display:block; }
-  .chip .tag { position:absolute; top:3px; right:4px; font-size:8px; color:var(--dim); text-transform:uppercase; }
+  .chip .em { font-size:16px; line-height:1; } .chip .nm { font-weight:600; } .chip .st { color:var(--dim); font-size:11px; display:block; }
+  .chip .tag { position:absolute; top:3px; right:4px; font-size:10px; color:var(--dim); text-transform:uppercase; }
   select { width:100%; padding:8px; background:#1c2330; color:var(--txt); border:1px solid var(--line); border-radius:7px; }
   #controls { border-top:1px solid var(--line); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
   #controls .row { display:flex; gap:8px; }
@@ -33,11 +36,20 @@
   #resetBtn,#clearBtn,#saveBtn,#loadBtn { background:#30363d; color:var(--txt); } #randBtn { background:#1f6feb; color:#fff; }
   .speedrow { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); }
   #stage { flex:1; position:relative; display:flex; align-items:center; justify-content:center; background:#06080d; }
-  canvas { max-width:100%; max-height:100%; box-shadow:0 0 40px #000a; }
-  #hint { position:absolute; top:10px; left:50%; transform:translateX(-50%); font-size:12px; color:var(--dim); background:#0009; padding:5px 12px; border-radius:20px; pointer-events:none; }
+  canvas { touch-action:none; max-width:100%; max-height:100%; box-shadow:0 0 40px #000a; }
+  @media (hover:none) and (pointer:coarse) { .mouse { display:none } }  /* a finger has no right button */
+  #hint { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); text-align:center; font-size:12px; color:var(--dim); background:#0009; padding:5px 12px; border-radius:20px; pointer-events:none; }
   #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; background:#0008; pointer-events:none; }
-  #banner h2 { font-size:54px; text-shadow:0 4px 20px #000; } #banner p { color:var(--dim); }
+  #banner h2 { font-size:min(54px,9vw); text-shadow:0 4px 20px #000; } #banner p { color:var(--dim); }
   #counts { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:18px; font-weight:700; font-size:15px; background:#000a; padding:6px 18px; border-radius:20px; }
+  /* a phone held upright: the field on top, everything to choose from below it */
+  @media (max-width:700px) and (orientation:portrait) {
+    body { flex-direction:column-reverse; }
+    #panel { flex:1; min-height:0; width:100%; min-width:0; border-right:0; border-top:1px solid var(--line); }
+    #panel h1 { display:none; }
+    #stage { flex:none; aspect-ratio:16/9; }
+    #counts { bottom:4px; padding:2px 14px; white-space:nowrap; }
+  }
 </style>
 </head>
 <body>
@@ -86,72 +98,11 @@
   </div>
   <div id="stage">
     <canvas id="cv" width="1280" height="720"></canvas>
-    <div id="hint">Click to place a fighter • drag to place many • right-click to delete</div>
+    <div id="hint"><span>Click to place a fighter • drag to place many</span><span class="mouse"> • right-click to delete</span></div>
     <div id="counts"><span style="color:var(--red)" id="cRed">0</span><span style="color:var(--dim)">vs</span><span style="color:var(--blue)" id="cBlue">0</span></div>
     <div id="banner"><h2 id="bTitle"></h2><p>Press Reset to set up again</p></div>
   </div>
 
-<script>
-// ── Sushi ID: this game's board on sushigamelab.com ─────────────────────────
-// Everything here is optional. Anywhere else, or when the account service is
-// down, nothing is sent, nothing is shown and the game plays as always.
-// How it works: api/README.md in the sushigamelab repository, "For games".
-const sushiBoard = (() => {
-  const GAME = 'battle-sim', BOARD = 'largest-battle', TOO_SHORT = 10000;   // the board refuses rounds under 10 seconds
-  const SITTING = true;      // true: one run can span several rounds, so short rounds are not lost
-  const label = n => [`${n} beaten in one battle`, `一场打败 ${n} 个`];          // the score in words: [English, Chinese]
-  const place = () => document.getElementById('banner');
-  let run = null, readyAt = Infinity, screen = 0, best = 0, waiting = false;
-
-  if (/^(sushigamelab\.com|localhost|127\.0\.0\.1)$/.test(location.hostname))
-    document.head.append(Object.assign(document.createElement('script'), { src: '/account.js', onload() { if (waiting) open(); } }));
-
-  const button = document.createElement('button');
-  button.type = 'button';
-  button.style.cssText = 'display:none;pointer-events:auto;border:0;border-radius:8px;padding:11px 20px;font:bold 15px/1.3 system-ui,sans-serif;letter-spacing:0;text-transform:none;width:auto';
-  button.onmousedown = event => event.preventDefault();   // keeps the focus off it: Space belongs to the game
-  button.onclick = () => window.SushiID?.open('claim');
-
-  function show(value, { held, weekRank }) {
-    const zh = window.SushiID.lang === 'zh' ? 1 : 0;
-    // With an account the rank is that of the player's best, which may not be this round.
-    const rank = !weekRank ? '' : held ? [` · #${weekRank} this week`, ` · 本周第 ${weekRank} 名`][zh] : [` · you are #${weekRank} this week`, ` · 你现在是本周第 ${weekRank} 名`][zh];
-    button.textContent = label(value)[zh] + rank + (held ? [' — put it on the board', '，点这里上榜'][zh] : '');
-    button.disabled = !held;
-    button.style.background = held ? '#f0c040' : '#1f3b2a';
-    button.style.color = held ? '#111' : '#9fe8b8';
-    button.style.cursor = held ? 'pointer' : 'default';
-    button.style.display = 'block';
-    place().append(button);
-  }
-  function hide() { screen++; button.style.display = 'none'; }
-
-  function open() {               // begins a run; in a sitting, only when none is going
-    if (SITTING && run) return;
-    readyAt = Infinity;
-    waiting = !window.SushiID;    // the round began before the script was there: open() again then
-    if (waiting) return;
-    const mine = run = window.SushiID.startRun(GAME, BOARD);
-    mine.then(() => { if (run === mine) readyAt = performance.now(); });
-  }
-  async function finish(value) {
-    if (SITTING) value = best = Math.max(best, value);
-    if (!run || value < 1) return;
-    const mine = run, now = screen, left = readyAt + TOO_SHORT - performance.now();
-    if (left > 0) {               // in a sitting: try again if the player is still looking at the result by then
-      if (SITTING && left < TOO_SHORT * 2) setTimeout(() => { if (now === screen) finish(value); }, left + 50);
-      return;
-    }
-    run = null;
-    const result = await window.SushiID.finishRun(mine, value);
-    if (!result.ok) return;
-    if (best === value) best = 0;
-    if (now === screen) show(value, result);
-  }
-  window.addEventListener('sgl:claimed', hide);
-  return { start() { hide(); open(); }, open, finish, hide };
-})();
-</script>
 <script>
 /* ===================== DATA (shared with top-down version) ===================== */
 const SKINS = [
@@ -538,7 +489,7 @@ addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
   keys[k]=true;
   if(k==='r')resetBattle(); else if(k==='c'){units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;fallBricks=[];setMode('setup');} });
 addEventListener('keyup',e=>{ if(e.code==='Space'){keys[' ']=false;return;} keys[e.key.toLowerCase()]=false; });
-cv.addEventListener('mousemove',e=>{ const p=toWorld(e); mouse.x=p.x; mouse.y=p.y; });
+cv.addEventListener('pointermove',e=>{ const p=toWorld(e); mouse.x=p.x; mouse.y=p.y; });
 
 /* ===================== TERRAIN HELPERS ===================== */
 // highest platform surface at x that is at/below cursorY (for placement). Returns top y or null.
@@ -610,7 +561,7 @@ function unitAt(x,y){ return units.find(u=>{ const cy=centerY(u);
 
 let dragging=false,lastPlace=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('mousedown',e=>{ if(mode!=='setup')return; const p=toWorld(e);
+cv.addEventListener('pointerdown',e=>{ if(mode!=='setup')return; const p=toWorld(e);
   if(e.button===2){ if(brush.kind==='build'){ eraseAt(p.x,p.y); return; }
     const m=strikes.find(s=>Math.abs(s.x-p.x)<24); if(m){ strikes.splice(strikes.indexOf(m),1); return; }
     const u=unitAt(p.x,p.y); if(u)units.splice(units.indexOf(u),1); return; }
@@ -626,11 +577,11 @@ cv.addEventListener('mousedown',e=>{ if(mode!=='setup')return; const p=toWorld(e
   if(u && u.kind!=='vehicle'){ if(u.team!==brush.team) u.country=pickCountry(brush.team); u.weapon=brush.weapon; u.team=brush.team; u.armor=brush.armor;
     u.maxHp=skinById(u.skin).hp+armorById(u.armor).hp; u.hp=u.maxHp; flash(u.x,bodyCY(u),'#ffd166'); return; }
   dragging=true; lastPlace=p; spawnUnit(p.x,p.y); });
-addEventListener('mousemove',e=>{ if(mode!=='setup')return; const p=toWorld(e);
+addEventListener('pointermove',e=>{ if(mode!=='setup')return; const p=toWorld(e);
   if(buildDrag){ buildDrag.x1=p.x; buildDrag.y1=p.y; return; }
   if(!dragging)return;
   if(!lastPlace||(p.x-lastPlace.x)**2+(p.y-lastPlace.y)**2>34*34){ lastPlace=p; spawnUnit(p.x,p.y); } });
-addEventListener('mouseup',()=>{ dragging=false;
+addEventListener('pointerup',()=>{ dragging=false;
   if(buildDrag){ const r=normRect(buildDrag); if(r.w>6&&r.h>6){ if(brush.tool==='water') waters.push(r); else addBuild(r); } buildDrag=null; } });
 function toWorld(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height) }; }
 function normRect(d){ return { x:Math.min(d.x0,d.x1), y:Math.min(d.y0,d.y1), w:Math.abs(d.x1-d.x0), h:Math.abs(d.y1-d.y0) }; }
@@ -652,7 +603,7 @@ function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash
 
 /* ===================== FLOW ===================== */
 let army = { red:0, blue:0 };   // how many went into this battle on each side
-function setMode(m){ mode=m; if(m!=='over')sushiBoard.hide(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
+function setMode(m){ mode=m; if(m==='setup')window.Sushi?.show(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
   startBtn.classList.toggle('battle',m==='battle');
   document.getElementById('banner').style.display=m==='over'?'flex':'none';
   document.getElementById('hint').style.display=m==='setup'?'block':'none'; }
@@ -660,7 +611,7 @@ function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
 function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); fallBricks=[]; needSupport=true; platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;});
-  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); sushiBoard.start(); }
+  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); window.Sushi?.play(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
   fallBricks=[]; if(platsSave) plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax}));   // rebuild destroyed structures
   units.forEach(u=>{
@@ -1022,7 +973,8 @@ function updateBattle(dt){
   const r=units.filter(u=>u.alive&&u.team==='red').length, b=units.filter(u=>u.alive&&u.team==='blue').length;
   if((r===0||b===0) && units.length){ setMode('over');
     // the board: how many the winning side beat. In a level only your own win counts.
-    if((r>0||b>0) && (!level || (playerTeam==='red'?r:b)>0)) sushiBoard.finish(r>0?army.blue:army.red);
+    const counts=(r>0||b>0) && (!level || (playerTeam==='red'?r:b)>0);
+    window.Sushi?.over(counts?{'largest-battle':r>0?army.blue:army.red}:{},{into:'#banner'});
     const bt=document.getElementById('bTitle');
     if(level){ const won = playerTeam==='red'? b===0 : r===0;
       bt.textContent = won? '🎉 LEVEL CLEARED' : '💀 DEFEATED'; bt.style.color = won? '#3fb950' : '#f85149'; }
@@ -1518,8 +1470,6 @@ function loop(now){ let dt=(now-last)/1000; last=now; if(dt>0.05)dt=0.05;
   render(); requestAnimationFrame(loop);
 }
 setMode('setup'); randomArmy(); requestAnimationFrame(loop);
-// Placing the army is part of the round: a quick battle after a long setup still counts.
-for(const type of ['pointerdown','keydown']) addEventListener(type,()=>sushiBoard.open());
 </script>
 </body>
 </html>
