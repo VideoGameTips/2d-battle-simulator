@@ -42,6 +42,10 @@
   #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; background:#0008; pointer-events:none; }
   #banner h2 { font-size:min(54px,9vw); text-shadow:0 4px 20px #000; } #banner p { color:var(--dim); }
   #counts { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:18px; font-weight:700; font-size:15px; background:#000a; padding:6px 18px; border-radius:20px; }
+  #box { position:fixed; inset:0; z-index:5; display:none; align-items:center; justify-content:center; background:#000a; padding:14px; }
+  #box > div { width:min(440px,100%); background:var(--panel); border:1px solid #3d4860; border-radius:12px; padding:18px; display:grid; gap:12px; }
+  #box textarea { width:100%; resize:none; background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:7px; padding:8px; font:13px ui-monospace,monospace; word-break:break-all; }
+  #box .row { display:flex; flex-wrap:wrap; gap:8px; } #box button { flex:1; min-width:96px; min-height:42px; border:0; border-radius:8px; background:#30363d; color:var(--txt); font-weight:700; font-size:14px; cursor:pointer; } #box button:first-child { background:#1f6feb; color:#fff; }
   /* a phone held upright: the field on top, everything to choose from below it */
   @media (max-width:700px) and (orientation:portrait) {
     body { flex-direction:column-reverse; }
@@ -96,6 +100,7 @@
       <div class="row"><button id="resetBtn">↺ Reset</button><button id="startBtn">▶ Start</button></div>
     </div>
   </div>
+  <div id="box"><div><h3 id="boxTitle"></h3><p id="boxSays"></p><textarea id="boxCode" rows="4" spellcheck="false"></textarea><div class="row" id="boxRow"></div></div></div>
   <div id="stage">
     <canvas id="cv" width="1280" height="720"></canvas>
     <div id="hint"><span>Click to place a fighter • drag to place many</span><span class="mouse"> • right-click to delete</span></div>
@@ -372,14 +377,14 @@ const skinGrid = document.getElementById('skinGrid');
 SKINS.forEach(s=>{ const el=document.createElement('div'); el.className='chip'+(s.id===brush.skin?' sel':'');
   el.innerHTML=`<span class="em">${s.em}</span><span class="nm">${s.name}<span class="st">HP ${s.hp} · SPD ${s.speed}</span></span>`;
   el.onclick=()=>{ brush.kind='unit'; brush.skin=s.id; sel(skinGrid,s.id,SKINS); clearSel(vehicleGrid); }; skinGrid.appendChild(el); });
-// ⭐ custom unit editor — live-edits the 'custom' skin
+// custom unit editor — live-edits the 'custom' skin
+let customUnit, customWeapon;                    // read the sliders
 (()=>{ const CU=skinById('custom'), idx=SKINS.indexOf(CU);
   const refresh=()=>{ skinGrid.children[idx].querySelector('.nm').innerHTML=`${CU.name}<span class="st">HP ${CU.hp} · SPD ${CU.speed}</span>`; };
   const pick=()=>{ brush.kind='unit'; brush.skin='custom'; sel(skinGrid,'custom',SKINS); clearSel(vehicleGrid); };
-  cuHP.oninput =()=>{ CU.hp=+cuHP.value;  cuHPv.textContent=CU.hp;  refresh(); pick(); };
-  cuSPD.oninput=()=>{ CU.speed=+(+cuSPD.value).toFixed(1); cuSPDv.textContent=CU.speed; refresh(); pick(); };
-  cuSZ.oninput =()=>{ CU.size=+cuSZ.value; cuSZv.textContent=CU.size; pick(); };
-  cuCOL.oninput=()=>{ CU.color=cuCOL.value; pick(); };
+  customUnit=()=>{ CU.hp=+cuHP.value; cuHPv.textContent=CU.hp; CU.speed=+(+cuSPD.value).toFixed(1); cuSPDv.textContent=CU.speed;
+    CU.size=+cuSZ.value; cuSZv.textContent=CU.size; CU.color=cuCOL.value; refresh(); };
+  [cuHP,cuSPD,cuSZ,cuCOL].forEach(e=>e.oninput=()=>{ customUnit(); pick(); });
 })();
 const weaponGrid = document.getElementById('weaponGrid');
 WEAPONS.forEach(w=>{ const el=document.createElement('div'); el.className='chip'+(w.id===brush.weapon?' sel':'');
@@ -388,7 +393,9 @@ WEAPONS.forEach(w=>{ const el=document.createElement('div'); el.className='chip'
   el.ondblclick=()=>armEveryone(w.id); weaponGrid.appendChild(el); });
 // ⚙️ custom weapon editor — live-edits the 'customw' weapon
 (()=>{ const CW=wepById('customw'), idx=WEAPONS.indexOf(CW);
-  const refresh=()=>{
+  customWeapon=()=>{
+    CW.cat=cwCat.value; CW.dmg=+cwDMG.value; cwDMGv.textContent=CW.dmg; cwRATEv.textContent=cwRATE.value+'/s'; CW.range=+cwRNG.value; cwRNGv.textContent=CW.range;
+    CW.pellets=+cwPEL.value; cwPELv.textContent=CW.pellets; CW.aoe=+cwAOE.value; cwAOEv.textContent=CW.aoe; CW.pierce=cwPRC.checked; CW.color=cwCOL.value;
     CW.cd=Math.round(1000/+cwRATE.value);
     CW.knock=Math.min(420, CW.dmg*2.5);
     CW.spread = CW.pellets>1 ? 0.16 : 0.03;
@@ -396,16 +403,8 @@ WEAPONS.forEach(w=>{ const el=document.createElement('div'); el.className='chip'
                        : (CW.aoe>0?'launcher':(CW.pellets>2?'shotgun':(CW.pierce?'sniper':'rifle')));
     weaponGrid.children[idx].querySelector('.nm').innerHTML=`${CW.name}<span class="st">DMG ${CW.dmg}${CW.pellets>1?'×'+CW.pellets:''} · ⚡${weaponPower('customw')}</span>`;
     weaponGrid.children[idx].querySelector('.tag').textContent=CW.cat[0];
-    brush.kind='unit'; brush.weapon='customw'; sel(weaponGrid,'customw',WEAPONS); clearSel(vehicleGrid);
   };
-  cwCat.onchange=()=>{ CW.cat=cwCat.value; refresh(); };
-  cwDMG.oninput =()=>{ CW.dmg=+cwDMG.value;  cwDMGv.textContent=CW.dmg;  refresh(); };
-  cwRATE.oninput=()=>{ cwRATEv.textContent=cwRATE.value+'/s'; refresh(); };
-  cwRNG.oninput =()=>{ CW.range=+cwRNG.value; cwRNGv.textContent=CW.range; refresh(); };
-  cwPEL.oninput =()=>{ CW.pellets=+cwPEL.value; cwPELv.textContent=CW.pellets; refresh(); };
-  cwAOE.oninput =()=>{ CW.aoe=+cwAOE.value;  cwAOEv.textContent=CW.aoe;  refresh(); };
-  cwPRC.onchange=()=>{ CW.pierce=cwPRC.checked; refresh(); };
-  cwCOL.oninput =()=>{ CW.color=cwCOL.value; refresh(); };
+  [cwCat,cwDMG,cwRATE,cwRNG,cwPEL,cwAOE,cwPRC,cwCOL].forEach(e=>e.oninput=()=>{ customWeapon(); brush.kind='unit'; brush.weapon='customw'; sel(weaponGrid,'customw',WEAPONS); clearSel(vehicleGrid); });
 })();
 const armorGrid = document.getElementById('armorGrid');
 ARMORS.forEach(a=>{ const el=document.createElement('div'); el.className='chip'+(a.id===brush.armor?' sel':'');
@@ -464,27 +463,45 @@ document.getElementById('clearBtn').onclick=clearField;
 function clearField(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup'); }
 function leaveLevel(){ level=null; playerTeam=null; clearSel(levelGrid); }
 document.getElementById('randBtn').onclick=randomArmy;
-function saveMap(){ const R=r=>[Math.round(r.x),Math.round(r.y),Math.round(r.w),Math.round(r.h)];
-  const data={ p:plats.map(R), w:waters.map(R),
+// p pieces of ground (bricks have a fifth number, how hard they are), w water, i items, u units, s strikes, m the map behind it all,
+// cu and cw the custom unit and weapon. Codes from before 2026-12 have only p, w, i, u and s.
+const SLOT='battle-sim-map';
+function saveMap(){ const R=r=>[Math.round(r.x),Math.round(r.y),Math.round(r.w),Math.round(r.h)], busy=mode!=='setup';   // in a battle: as it was before it
+  const data={ p:(busy?platsSave:plats).map(p=>p.brick?[...R(p),p.hard]:R(p)), w:waters.map(R),
     i:mapItems.map(it=>[it.type,Math.round(it.x),Math.round(it.y)]),
-    u:units.map(u=> u.kind==='vehicle' ? ['v',u.vid,u.team,Math.round(u.x),Math.round(u.y)]
-        : ['u',u.skin,u.weapon,u.armor,u.country,u.team,Math.round(u.x),Math.round(u.y)]),
-    s:strikes.map(m=>[m.sid,m.team,Math.round(m.x)]) };
+    u:(busy?roster:units).map(u=>{ const x=Math.round(busy?u.sx:u.x), y=Math.round(busy?u.sy:u.y);
+      return u.kind==='vehicle' ? ['v',u.vid,u.team,x,y] : ['u',u.skin,u.weapon,u.armor,u.country,u.team,x,y]; }),
+    s:strikes.map(m=>[m.sid,m.team,Math.round(m.x)]), m:mapIndex,
+    cu:[cuHP,cuSPD,cuSZ,cuCOL].map(e=>e.value), cw:[cwCat,cwDMG,cwRATE,cwRNG,cwPEL,cwAOE,cwCOL].map(e=>e.value).concat(cwPRC.checked?1:0) };
   return btoa(JSON.stringify(data)); }
-function loadMap(str){ const d=JSON.parse(atob(str.trim()));
-  units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;buildDrag=null;controlled=null;level=null;
-  plats=(d.p||[]).map(a=>rect(a[0],a[1],a[2],a[3]));
-  waters=(d.w||[]).map(a=>rect(a[0],a[1],a[2],a[3]));
-  mapItems=(d.i||[]).map(a=>({type:a[0],x:a[1],y:a[2],armed:a[0]==='mine'}));
-  (d.u||[]).forEach(a=>{ if(a[0]==='v'){ if(!vehById(a[1]))return; units.push(makeVehicle(a[3],a[4],a[2],a[1])); }
-    else { const u=makeUnit(a[6],a[7],a[5],a[1],a[2],a[3]); u.country=a[4]||pickCountry(a[5]); units.push(u); } });
-  strikes=(d.s||[]).map(a=>{ const st=strikeById(a[0]); return st?{x:a[2],team:a[1],sid:a[0],t:st.delay,max:st.delay,fired:false}:null; }).filter(Boolean);
-  setMode('setup'); }
-document.getElementById('saveBtn').onclick=()=>{ const code=saveMap();
-  navigator.clipboard && navigator.clipboard.writeText(code).catch(()=>{});
-  prompt('Map code (copied to clipboard — paste it into Load to restore):', code); };
-document.getElementById('loadBtn').onclick=()=>{ const s=prompt('Paste a saved map code:'); if(!s)return;
-  try{ loadMap(s); toast('Map loaded'); }catch(e){ alert('Invalid map code'); } };
+// Read everything first: a code that is broken must not have emptied the field already.
+function loadMap(str){ const d=JSON.parse(atob(str.trim())), list=(l,max)=>Array.isArray(l)?l.slice(0,max):[];
+  const n=v=>{ if(typeof v!=='number'||!isFinite(v)) throw 0; return Math.max(-2000,Math.min(4000,v)); }, team=t=>{ if(t!=='red'&&t!=='blue') throw 0; return t; };
+  const r=a=>rect(n(a[0]),n(a[1]),n(a[2]),n(a[3])), color=(e,v)=>{ if(/^#[0-9a-f]{6}$/i.test(v)) e.value=v; };
+  if(!Array.isArray(d.p)) throw 0;
+  const ground=list(d.p,3000).map(a=>{ const p=r(a); if(a.length<5) return p; const hard=Math.max(0,Math.min(100,n(a[4]))), hm=hardnessHits(hard); return {...p,brick:true,hard,hmax:hm,hits:hm}; });
+  const water=list(d.w,500).map(r), items=list(d.i,500).filter(a=>a[0]==='mine'||a[0]==='barbwire').map(a=>({type:a[0],x:n(a[1]),y:n(a[2]),armed:a[0]==='mine'}));
+  const men=list(d.u,5000).map(a=>a[0]==='v' ? vehById(a[1])&&(()=>makeVehicle(n(a[3]),n(a[4]),team(a[2]),a[1]))
+    : skinById(a[1])&&wepById(a[2])&&(()=>Object.assign(makeUnit(n(a[6]),n(a[7]),team(a[5]),a[1],a[2],armorById(a[3]).id), a[4]?{country:String(a[4])}:{}))).filter(Boolean);
+  men.forEach(make=>make());
+  const hits=list(d.s,200).map(a=>{ const st=strikeById(a[0]); return st?{x:n(a[2]),team:team(a[1]),sid:a[0],t:st.delay,max:st.delay,fired:false}:null; }).filter(Boolean);
+  clearField(); buildDrag=null;
+  if(MAPS[d.m]) mapSel.value=mapIndex=d.m;
+  if(Array.isArray(d.cu)){ [cuHP,cuSPD,cuSZ].forEach((e,i)=>e.value=n(+d.cu[i])); color(cuCOL,d.cu[3]); customUnit(); }
+  if(Array.isArray(d.cw)){ cwCat.value=d.cw[0]==='melee'?'melee':'ranged'; [cwDMG,cwRATE,cwRNG,cwPEL,cwAOE].forEach((e,i)=>e.value=n(+d.cw[i+1])); color(cwCOL,d.cw[6]); cwPRC.checked=!!d.cw[7]; customWeapon(); }
+  plats=ground; waters=water; mapItems=items; strikes=hits; units=men.map(make=>make()); }
+document.getElementById('saveBtn').onclick=()=>{ const code=saveMap(); let kept=true;
+  try{ localStorage.setItem(SLOT,code); }catch{ kept=false; }
+  box(kept?'Saved!':'Copy this code to keep your map', 'With this code a friend can play your map too:', code, [['Copy',()=>{ boxCode.select(); (navigator.clipboard?.writeText(code)??Promise.reject()).catch(()=>document.execCommand('copy')).then(()=>toast('Copied')); }]]); };
+document.getElementById('loadBtn').onclick=()=>{ let mine=null; try{ mine=localStorage.getItem(SLOT); }catch{}
+  const open=code=>{ try{ loadMap(code); closeBox(); toast('Map loaded'); }catch{ boxSays.textContent='This code is not right'; } };
+  box('Load a map','Or paste a code here:','', [...(mine?[['My saved map',()=>open(mine)]]:[]), ['Load this code',()=>open(boxCode.value)]]); };
+const boxEl=document.getElementById('box'), boxCode=document.getElementById('boxCode'), boxSays=document.getElementById('boxSays');
+function box(title,says,code,buttons){ document.getElementById('boxTitle').textContent=title; boxSays.textContent=says; boxCode.value=code; boxCode.readOnly=!!code;
+  const row=document.getElementById('boxRow'); row.replaceChildren(...[...buttons,['Close',closeBox]].map(([name,act])=>{ const b=document.createElement('button'); b.textContent=name; b.onclick=act; return b; }));
+  if(mode==='battle'&&!paused) toggleBattle(); boxEl.style.display='flex'; }
+function closeBox(){ boxEl.style.display='none'; }
+boxEl.onclick=e=>{ if(e.target===boxEl) closeBox(); };
 // By the place of the key, not its letter: also with Chinese input or caps lock on.
 const KEYS={KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right'};
 const steering=()=>controlled && mode==='battle';
@@ -656,13 +673,13 @@ function nearestEnemy(u){
     if(d<bd){bd=d;best=e;} }
   return best||fb;
 }
-function damage(t,dmg,kx,ky,src,soft){ if(!t.alive)return; quiet=0;
+function damage(t,dmg,kx,ky,src,soft){ if(!t.alive||mode==='over')return; quiet=0;
   if(src && src!==t && src.alive && src.team!==t.team){            // retaliate: lock onto whoever shot you
     const tMelee = t.kind==='unit' && wepById(t.weapon).cat==='melee';
     if(!(tMelee && src.kind==='vehicle' && src.domain==='air')){ t.lock=src; t.target=src; t.retarget=0.6; }
   }
   if(t.kind!=='vehicle') dmg*=(1-armorById(t.armor).dr);   // tactical armour soaks damage
-  t.hp-=dmg; t.hit=1;
+  t.hp-=dmg; if(soft&&t.hit>0&&t.hp>0) return; t.hit=1;      // burning: not a new spark every step
   if(t.kind==='vehicle'){
     if(t.hp<=0){ t.alive=false; t.deadT=0; t.crashFall=(t.domain==='air'); if(t.domain==='air'){t.vy=40;t.ragV=(Math.random()-0.5)*5;}
       explode(t.x, centerY(t), t.team, 45, t.vt.w*0.85); }           // wreck blast hurts nearby enemies
@@ -911,7 +928,7 @@ function physics(u,dt){
 
 // Both sides want to fight and cannot: a pit between two swordsmen, two bombers in the air.
 // Nobody hurt for 30 seconds and the two sides no nearer to each other: a draw.
-let quiet=0, looked=0, nearest=Infinity;
+let standOff=false, quiet=0, looked=0, nearest=Infinity;
 function stuck(dt){ quiet+=dt; looked+=dt;
   if(controlled?.alive || orders.red!=='charge' || orders.blue!=='charge' || strikes.some(m=>!m.fired) || projs.some(p=>p.strike)){ quiet=0; return false; }
   if(looked<2) return false; looked=0;
@@ -1008,8 +1025,9 @@ function updateBattle(dt){
   // remove units that fell far away
   units=units.filter(u=> u.alive || u.deadT < (u.kind==='vehicle'?4:10));   // corpses linger 10s
   const r=units.filter(u=>u.alive&&u.team==='red').length, b=units.filter(u=>u.alive&&u.team==='blue').length;
-  const draw = r>0 && b>0 && stuck(dt);
-  if(r===0||b===0||draw){ setMode('over');
+  const draw = mode==='battle' && r>0 && b>0 && stuck(dt);
+  if(mode==='over'){ for(const u of units) if(u.alive && u.onGround && u.kind!=='vehicle' && u!==controlled && Math.random()<dt*1.5) u.vy=-270; return; }   // the winners jump for joy
+  if(r===0||b===0||draw){ standOff=draw; setMode('over');
     // the board: how many the winning side beat. In a level only your own win counts.
     const counts=(r>0)!==(b>0) && (!level || (playerTeam==='red'?r:b)>0);
     window.Sushi?.over(counts?{'largest-battle':r>0?army.blue:army.red}:{},{into:'#banner'});
@@ -1501,8 +1519,8 @@ function render(){
 const STEP=1/120; let last=performance.now(), behind=0;
 function loop(now){ const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;
   if(toastT>0)toastT-=dt;
-  if(mode==='battle'&&!paused){ behind+=dt*speed; const from=performance.now();
-    while(behind>=STEP&&mode==='battle'){ updateBattle(STEP); behind-=STEP; if(performance.now()-from>25) behind=0; } }   // too many fighters: slower, not stuck
+  if(mode==='battle'&&!paused || mode==='over'&&!standOff){ behind+=dt*speed; const from=performance.now();
+    while(behind>=STEP){ updateBattle(STEP); behind-=STEP; if(performance.now()-from>25) behind=0; } }   // too many fighters: slower, not stuck
   render(); requestAnimationFrame(loop);
 }
 setMode('setup'); randomArmy(); requestAnimationFrame(loop);

@@ -40,7 +40,8 @@ window.Sushi?.words({
   'Sandbox': '随便玩', 'exit level': '不打关卡了',
 
   '🎲 Random Army': '🎲 随机来两队', '🗑 Clear': '🗑 清空', '💾 Save Map': '💾 存地图', '📂 Load Map': '📂 读地图', '↺ Reset': '↺ 重来', '▶ Start': '▶ 开打', '⏸ Pause': '⏸ 暂停', '▶ Resume': '▶ 继续',
-  'Map code (copied to clipboard — paste it into Load to restore):': '这张地图的代码（已经复制好了，以后贴到「读地图」里）：', 'Paste a saved map code:': '把地图的代码贴在这里：', 'Invalid map code': '这个代码不对',
+  'Saved!': '存好了！', 'Copy this code to keep your map': '把代码复制下来，地图才不会丢', 'With this code a friend can play your map too:': '把这段代码发给朋友，他也能玩你的地图：', 'Copy': '复制', 'Copied': '复制好了', 'Close': '关掉',
+  'Load a map': '读地图', 'Or paste a code here:': '也可以把代码贴在这里：', 'My saved map': '我上次存的', 'Load this code': '读这段代码', 'This code is not right': '这段代码不对',
 
   // on the field
   '{team} → {order}': '{team} → {order}', 'Sandbox mode': '随便玩', 'Map loaded': '地图读好了', 'Place your ({team}) units only': '这一关你是{team}，只能放{team}的人', 'Unit limit reached ({0})': '最多只能放 {0} 个', 'Over power budget!': '战力不够了！', 'Both teams need somebody': '两队都要有人', 'The map stays as it is in a level': '关卡里不能改地图',
