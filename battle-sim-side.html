@@ -352,7 +352,7 @@ const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
 let plats = MAPS[0].build();
 let controlled = null; const keys = {}; const mouse = { x:640, y:360 };   // player-controlled soldier
 let orders = { red:'charge', blue:'charge' };   // per-team army command
-let platsSave = null;                            // snapshot to restore destroyed builds on Reset
+let platsSave = null, roster = [];               // the field and everybody on it when the battle began: Reset brings them back
 let units = [], projs = [], fx = [], hazards = [], strikes = [], screenFlash = 0;
 let waters = [], mapItems = [], buildDrag = null;   // custom-built terrain / hazards
 let brush = { team:'red', kind:'unit', skin:'soldier', weapon:'rifle', armor:'none', vehicle:'tank', strike:'missile', tool:'ground', hard:60 };
@@ -445,7 +445,9 @@ LEVELS.forEach((L,i)=>{ const el=document.createElement('div'); el.className='ch
 function sel(grid,id,arr){ [...grid.children].forEach((c,i)=>c.classList.toggle('sel',arr[i].id===id)); }
 const mapSel=document.getElementById('mapSel');
 MAPS.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=m.name; mapSel.appendChild(o); });
-mapSel.onchange=()=>{ mapIndex=+mapSel.value; plats=MAPS[mapIndex].build(); waters=[]; mapItems=MAPS[mapIndex].items?MAPS[mapIndex].items():[]; };
+mapSel.onchange=()=>{ if(mode!=='setup') resetBattle();
+  mapIndex=+mapSel.value; plats=MAPS[mapIndex].build(); waters=[]; mapItems=MAPS[mapIndex].items?MAPS[mapIndex].items():[];
+  units.forEach(u=>{ if(u.domain!=='air') u.y=u.sy=footing(u.x,u.y)??surfaceUnder(u.x,0)??u.y; }); };   // nobody hangs in the air or stands inside a wall
 document.getElementById('teamRed').onclick=()=>setTeam('red');
 document.getElementById('teamBlue').onclick=()=>setTeam('blue');
 function setTeam(t){ brush.team=t; document.getElementById('teamRed').classList.toggle('sel',t==='red'); document.getElementById('teamBlue').classList.toggle('sel',t==='blue'); refreshOrders(); }
@@ -496,6 +498,8 @@ function surfaceUnder(x, y){ let best=null;
   for(const p of plats){ if(x>=p.x&&x<=p.x+p.w && p.y>=y-6){ if(best===null||p.y<best) best=p.y; } }
   return best;
 }
+// the same, but a point inside the ground or a wall means its top. null over a pit.
+function footing(x,y){ let p; while((p=plats.find(q=>x>=q.x&&x<=q.x+q.w&&y>q.y&&y<=q.y+q.h+1))) y=p.y; return surfaceUnder(x,y); }
 function inWall(x,y){ return plats.some(p=> x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h); }
 // is the straight line from (x0,y0)→(x1,y1) free of terrain? (line-of-fire check)
 function clearShot(x0,y0,x1,y1){ const dx=x1-x0,dy=y1-y0,dist=Math.hypot(dx,dy),steps=Math.max(2,(dist/9)|0);
@@ -609,16 +613,13 @@ function setMode(m){ mode=m; if(m==='setup')window.Sushi?.show(); startBtn.textC
 function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
-function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;});
+function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); roster=units.slice();
   army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); window.Sushi?.play(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
-  if(platsSave) plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax}));   // rebuild destroyed structures
-  units.forEach(u=>{
-  u.x=u.sx;u.y=u.sy;u.vx=0;u.vy=0;u.onGround=false;u.alive=true;u.cd=0;u.target=null;
-  u.slow=0;u.hit=0;u.flash=0;u.deadT=0;u.ragA=0;u.ragV=0;u.face=u.team==='red'?1:-1;
-  if(u.kind==='vehicle'){ u.hp=u.vt.hp;u.maxHp=u.vt.hp;u.crashFall=false; if(u.domain==='air')u.y=u.vt.alt; }
-  else { const s=skinById(u.skin), ar=armorById(u.armor); u.hp=s.hp+ar.hp;u.maxHp=s.hp+ar.hp;u.swing=0; }
-}); setMode('setup'); }
+  if(mode!=='setup'){ units=roster; plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax})); }   // the fallen come back, and what was destroyed
+  units.forEach(u=>Object.assign(u, u.kind==='vehicle' ? makeVehicle(u.sx,u.sy,u.team,u.vid)
+    : {...makeUnit(u.sx,u.sy,u.team,u.skin,u.weapon,u.armor), country:u.country, dropT:0}));   // as good as new
+  setMode('setup'); }
 
 /* ===================== COMBAT ===================== */
 const GRAV=1500, JUMP=560, BASE=80, AIRCTRL=0.25;
@@ -953,7 +954,7 @@ function updateBattle(dt){
   // remove units that fell far away
   units=units.filter(u=> u.alive || u.deadT < (u.kind==='vehicle'?4:10));   // corpses linger 10s
   const r=units.filter(u=>u.alive&&u.team==='red').length, b=units.filter(u=>u.alive&&u.team==='blue').length;
-  if((r===0||b===0) && units.length){ setMode('over');
+  if(r===0||b===0){ setMode('over');
     // the board: how many the winning side beat. In a level only your own win counts.
     const counts=(r>0||b>0) && (!level || (playerTeam==='red'?r:b)>0);
     window.Sushi?.over(counts?{'largest-battle':r>0?army.blue:army.red}:{},{into:'#banner'});
