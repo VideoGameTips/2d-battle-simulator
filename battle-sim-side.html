@@ -9,189 +9,214 @@
 <script src="zh.js"></script>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
-  :root { --bg:#0d1117; --panel:#161b22; --line:#283040; --red:#ff5050; --blue:#4da6ff; --txt:#e6edf3; --dim:#8b949e; }
+  :root { --bg:#0d1117; --panel:#161b22; --chip:#212a39; --line:#344058; --red:#ff5a5a; --blue:#58adff; --gold:#ffd166; --txt:#e6edf3; --dim:#a9b4c2; }
   html,body { height:100%; }
-  body { background:var(--bg); color:var(--txt); font-family:"Segoe UI",system-ui,sans-serif; display:flex; overflow:hidden; padding-top:var(--sushi-bar,0px); }
-  #panel { width:300px; min-width:300px; height:100%; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
-  #panel h1 { font-size:16px; padding:12px 14px; border-bottom:1px solid var(--line); letter-spacing:.5px; display:flex; gap:8px; align-items:center; }
-  #panel h1 small { color:var(--dim); font-weight:400; font-size:11px; }
-  .scroll { overflow-y:auto; padding:10px 12px; flex:1; }
-  .scroll::-webkit-scrollbar { width:8px; } .scroll::-webkit-scrollbar-thumb { background:#2c333f; border-radius:4px; }
-  .sec { margin-bottom:14px; } .sec > .lbl { font-size:12px; text-transform:uppercase; letter-spacing:1px; color:var(--dim); margin-bottom:6px; }
+  body { background:var(--bg); color:var(--txt); font:14px/1.35 "Segoe UI",system-ui,sans-serif; display:flex; overflow:hidden; padding-top:var(--sushi-bar,0px); }
+  button,select,textarea,input { font:inherit; }
+  button { color:inherit; cursor:pointer; touch-action:manipulation; } button:focus-visible,select:focus-visible,input:focus-visible { outline:2px solid var(--gold); outline-offset:1px; }
+  #panel { width:320px; min-width:320px; height:100%; background:var(--panel); border-right:1px solid var(--line); display:flex; flex-direction:column; }
+  #top { padding:12px 12px 0; display:grid; gap:10px; }
+  #top h1 { font-size:17px; letter-spacing:.5px; }
   .teamrow { display:flex; gap:8px; }
-  .teamrow button { flex:1; padding:9px; border:2px solid var(--line); background:#1c2330; color:var(--txt); border-radius:8px; cursor:pointer; font-weight:600; }
-  .teamrow button.sel.red { border-color:var(--red); background:rgba(255,80,80,.16); color:#ffb3b3; }
-  .teamrow button.sel.blue { border-color:var(--blue); background:rgba(77,166,255,.16); color:#bfe0ff; }
-  .grid,.wgrid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
-  .chip { display:flex; align-items:center; gap:7px; padding:7px 8px; border:1px solid var(--line); background:#1c2330; border-radius:7px; cursor:pointer; font-size:12px; user-select:none; position:relative; }
-  .chip:hover { border-color:#3d4860; }
-  .chip.sel { border-color:#ffd166; background:rgba(255,209,102,.12); box-shadow:0 0 0 1px #ffd16655 inset; }
-  .chip .em { font-size:16px; line-height:1; } .chip .nm { font-weight:600; } .chip .st { color:var(--dim); font-size:11px; display:block; }
-  .chip .tag { position:absolute; top:3px; right:4px; font-size:10px; color:var(--dim); text-transform:uppercase; }
-  select { width:100%; padding:8px; background:#1c2330; color:var(--txt); border:1px solid var(--line); border-radius:7px; }
-  #controls { border-top:1px solid var(--line); padding:10px 12px; display:flex; flex-direction:column; gap:8px; }
-  #controls .row { display:flex; gap:8px; }
-  #controls button { flex:1; padding:10px; border:none; border-radius:8px; cursor:pointer; font-weight:700; font-size:13px; }
-  #startBtn { background:#2ea043; color:#fff; } #startBtn.battle { background:#d29922; }
-  #resetBtn,#clearBtn,#saveBtn,#loadBtn { background:#30363d; color:var(--txt); } #randBtn { background:#1f6feb; color:#fff; }
-  .speedrow { display:flex; align-items:center; gap:8px; font-size:12px; color:var(--dim); }
-  #stage { flex:1; position:relative; display:flex; align-items:center; justify-content:center; background:#06080d; }
-  canvas { touch-action:none; max-width:100%; max-height:100%; box-shadow:0 0 40px #000a; }
-  @media (hover:none) and (pointer:coarse) { .mouse { display:none } }  /* a finger has no right button */
-  #hint { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); text-align:center; font-size:12px; color:var(--dim); background:#0009; padding:5px 12px; border-radius:20px; pointer-events:none; }
-  #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:10px; background:#0008; pointer-events:none; }
-  #banner h2 { font-size:min(54px,9vw); text-shadow:0 4px 20px #000; } #banner p { color:var(--dim); }
-  #counts { position:absolute; bottom:12px; left:50%; transform:translateX(-50%); display:flex; gap:18px; font-weight:700; font-size:15px; background:#000a; padding:6px 18px; border-radius:20px; }
+  .teamrow button { flex:1; min-height:40px; border:2px solid var(--line); background:var(--chip); border-radius:8px; font-weight:700; }
+  .teamrow button.red { color:#ffa3a3; } .teamrow button.blue { color:#a6d3ff; }
+  .teamrow button.sel.red { border-color:var(--red); background:rgba(255,80,80,.2); color:#fff; }
+  .teamrow button.sel.blue { border-color:var(--blue); background:rgba(77,166,255,.2); color:#fff; }
+  #removeBtn.sel { border-color:var(--gold); background:rgba(255,209,102,.14); }
+  #now { display:flex; align-items:center; gap:10px; min-height:62px; } #now b { display:block; font-size:15px; } #now span { color:var(--dim); font-size:13px; } #now canvas { flex:none; }
+  #tabs { display:grid; grid-template-columns:repeat(4,1fr); gap:4px; }
+  #tabs button { min-height:32px; border:0; border-radius:7px; background:none; color:var(--dim); font-weight:600; font-size:13px; }
+  #tabs button:hover { background:var(--chip); } #tabs button.sel { background:#3a475f; color:#fff; }
+  .scroll { overflow-y:auto; padding:12px; margin-top:8px; border-top:1px solid var(--line); flex:1; min-height:0; }
+  .scroll::-webkit-scrollbar { width:8px; } .scroll::-webkit-scrollbar-thumb { background:#3a475f; border-radius:4px; }
+  .tab { display:none; } .tab.on { display:block; }
+  .sec { margin-bottom:16px; } .lbl { font-size:14px; font-weight:700; margin-bottom:7px; } .lbl span { color:var(--dim); font-size:13px; font-weight:400; }
+  .grid { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:6px; } .grid.one { grid-template-columns:minmax(0,1fr); }
+  .grid .sub { grid-column:1/-1; color:var(--dim); font-size:13px; font-weight:600; margin-top:6px; } .grid .sub:first-child { margin-top:0; }
+  .chip { display:flex; align-items:center; gap:8px; min-height:44px; padding:6px; border:1px solid var(--line); background:var(--chip); border-radius:8px; font-size:13px; line-height:1.3; text-align:left; user-select:none; }
+  .chip:hover { border-color:#5a6a88; } .chip.sel { border-color:var(--gold); background:#3a3626; box-shadow:0 0 0 1px var(--gold) inset; }
+  .chip .nm { min-width:0; font-weight:700; overflow-wrap:break-word; } .chip .st { display:block; color:var(--dim); font-weight:400; } .chip .won { color:#56d364; }
+  .chip canvas,#now canvas { flex:none; border-radius:6px; background:linear-gradient(#56698c,#3b4b69); }
+  .chip.word { justify-content:center; text-align:center; }
+  select { width:100%; min-height:38px; padding:6px 8px; background:var(--chip); color:var(--txt); border:1px solid var(--line); border-radius:7px; }
+  .slide { display:flex; align-items:center; gap:8px; min-height:30px; font-size:13px; } .slide > :first-child { flex:none; width:56px; color:var(--dim); } .slide > :last-child:not(:nth-child(2)) { flex:none; width:44px; text-align:right; }
+  input[type=range] { flex:1; min-width:0; height:28px; accent-color:var(--gold); } input[type=color] { flex:1; height:30px; border:0; background:none; cursor:pointer; } input[type=checkbox] { width:22px; height:22px; accent-color:var(--gold); }
+  #controls { border-top:1px solid var(--line); padding:8px 12px 12px; display:grid; gap:8px; }
+  #controls .row { display:flex; gap:6px; }
+  #controls button { flex:1; min-height:38px; border:0; border-radius:8px; background:#30394a; font-weight:700; font-size:13px; }
+  #controls #randBtn { flex:1.5; } #controls #startBtn { flex:2.4; min-height:46px; font-size:17px; background:#238636; color:#fff; } #controls #startBtn.battle { background:#e3a72f; color:#1d1400; } #controls #resetBtn { font-size:15px; }
+  #controls button:hover,.end button:hover { filter:brightness(1.12); }
+  #stage { flex:1; min-width:0; position:relative; display:flex; align-items:center; justify-content:center; background:#06080d; }
+  #cv { flex:none; touch-action:none; display:block; }
+  @media (hover:none) and (pointer:coarse) { .mouse { display:none!important } }  /* a finger has no right button, and a phone no WASD */
+  #says { position:absolute; top:10px; left:50%; transform:translateX(-50%); width:max-content; max-width:calc(100% - 20px); display:grid; justify-items:center; gap:6px; text-align:center; pointer-events:none; }
+  #hint,#goal,#toast { background:#0b0f16d9; padding:5px 14px; border-radius:20px; } #goal { color:var(--gold); font-weight:700; font-size:15px; } #goal.over { color:#ff8a80; } #goal:empty { display:none; }
+  #toast { color:#1d1400; background:var(--gold); font-weight:700; font-size:15px; opacity:0; transition:opacity .2s; } #toast.on { opacity:1; }
+  #counts { position:absolute; bottom:10px; left:50%; transform:translateX(-50%); display:flex; gap:16px; font-weight:700; font-size:17px; background:#0b0f16d9; padding:6px 20px; border-radius:20px; white-space:nowrap; pointer-events:none; }
+  #banner { position:absolute; inset:0; display:none; align-items:center; justify-content:center; flex-direction:column; gap:12px; padding:14px; background:#05080e99; }
+  #banner h2 { font-size:min(54px,11vw); line-height:1.15; text-shadow:0 3px 14px #000; text-align:center; } #banner p { font-size:17px; font-weight:600; text-shadow:0 1px 6px #000; } #banner p:empty { display:none; }
+  .end { display:flex; flex-wrap:wrap; justify-content:center; gap:10px; } .end button { min-height:46px; padding:0 22px; border:0; border-radius:10px; background:#3a475f; font-weight:700; font-size:16px; } .end button.main { order:-1; background:#238636; color:#fff; }
   #box { position:fixed; inset:0; z-index:5; display:none; align-items:center; justify-content:center; background:#000a; padding:14px; }
-  #box > div { width:min(440px,100%); background:var(--panel); border:1px solid #3d4860; border-radius:12px; padding:18px; display:grid; gap:12px; }
+  #box > div { width:min(440px,100%); background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:18px; display:grid; gap:12px; } #box h3 { font-size:18px; }
   #box textarea { width:100%; resize:none; background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:7px; padding:8px; font:13px ui-monospace,monospace; word-break:break-all; }
-  #box .row { display:flex; flex-wrap:wrap; gap:8px; } #box button { flex:1; min-width:96px; min-height:42px; border:0; border-radius:8px; background:#30363d; color:var(--txt); font-weight:700; font-size:14px; cursor:pointer; } #box button:first-child { background:#1f6feb; color:#fff; }
+  #boxRow { display:flex; flex-wrap:wrap; gap:8px; } #boxRow button { flex:1; min-width:96px; min-height:44px; border:0; border-radius:8px; background:#30394a; font-weight:700; } #boxRow button:first-child { background:#1f6feb; color:#fff; }
+  @media (max-height:800px) and (min-width:701px) { #top { padding-top:9px; gap:7px; } #now { min-height:56px; } }
   /* a phone held upright: the field on top, everything to choose from below it */
   @media (max-width:700px) and (orientation:portrait) {
-    body { flex-direction:column-reverse; }
+    body { flex-direction:column; }
+    #stage { flex:none; flex-direction:column; order:-1; }
     #panel { flex:1; min-height:0; width:100%; min-width:0; border-right:0; border-top:1px solid var(--line); }
-    #panel h1 { display:none; }
-    #stage { flex:none; aspect-ratio:16/9; }
-    #counts { bottom:4px; padding:2px 14px; white-space:nowrap; }
+    #top { padding-top:8px; gap:6px; } #top h1 { display:none; } #tabs button { min-height:38px; font-size:14px; } #now { display:none; }
+    .scroll { margin-top:6px; } .chip,.chip .st,.lbl span,.slide,.grid .sub { font-size:14px; } .slide { min-height:40px; } input[type=range],input[type=color] { height:38px; } .slide > :first-child { width:64px; }
+    #controls { padding:4px 12px 10px; gap:6px; } #controls button { min-height:40px; font-size:14px; padding:0 4px; }
+    #counts { position:static; transform:none; width:100%; justify-content:center; border-radius:0; padding:3px 0; font-size:15px; background:#0b0f16; }
+    #says { top:6px; gap:4px; } #goal,#toast { font-size:14px; }
+    #banner { position:fixed; z-index:4; background:#05080ecc; }
   }
 </style>
 </head>
 <body>
   <div id="panel">
-    <h1>🤺 Battle Sim <small>Side View</small></h1>
+    <div id="top">
+      <h1>Battle Sim</h1>
+      <div class="teamrow"><button id="teamRed" class="sel red">Red</button><button id="teamBlue" class="blue">Blue</button><button id="removeBtn">Remove</button></div>
+      <div id="now"></div>
+      <div id="tabs"></div>
+    </div>
     <div class="scroll">
-      <div class="sec"><div class="lbl">Soldier form</div><div class="grid" id="formGrid"></div></div>
-      <div class="sec"><div class="lbl">Team brush</div>
-        <div class="teamrow">
-          <button id="teamRed" class="sel red">🔴 Red</button>
-          <button id="teamBlue" class="blue">🔵 Blue</button>
-        </div></div>
-      <div class="sec"><div class="lbl">Skin</div><div class="grid" id="skinGrid"></div></div>
-      <div class="sec"><div class="lbl">⭐ Custom unit &nbsp;<span style="color:#ffd166">(edits the ⭐ skin)</span></div>
-        <div class="speedrow">HP <input type="range" id="cuHP" min="10" max="2000" step="10" value="150"><span id="cuHPv">150</span></div>
-        <div class="speedrow">Speed <input type="range" id="cuSPD" min="0.3" max="3" step="0.1" value="1.2"><span id="cuSPDv">1.2</span></div>
-        <div class="speedrow">Size <input type="range" id="cuSZ" min="8" max="40" step="1" value="16"><span id="cuSZv">16</span></div>
-        <div class="speedrow">Color <input type="color" id="cuCOL" value="#c86bff" style="flex:1;height:26px;border:none;background:none"></div>
+      <div class="tab" data-tab="Fighters">
+        <div class="sec"><div class="grid" id="skinGrid"></div></div>
+        <div class="sec"><div class="lbl">Armour</div><div class="grid" id="armorGrid"></div></div>
+        <div class="sec"><div class="lbl">Look</div><div class="grid" id="formGrid"></div></div>
+        <div class="sec"><div class="lbl">Make your own fighter</div>
+          <div class="slide"><span>HP</span><input type="range" id="cuHP" min="10" max="2000" step="10" value="150"><span id="cuHPv">150</span></div>
+          <div class="slide"><span>Speed</span><input type="range" id="cuSPD" min="0.3" max="3" step="0.1" value="1.2"><span id="cuSPDv">1.2</span></div>
+          <div class="slide"><span>Size</span><input type="range" id="cuSZ" min="8" max="40" step="1" value="16"><span id="cuSZv">16</span></div>
+          <div class="slide"><span>Color</span><input type="color" id="cuCOL" value="#c86bff"></div></div>
       </div>
-      <div class="sec"><div class="lbl">Weapon &nbsp;<span style="color:#ffd166">(dbl-click = arm everyone)</span></div><div class="wgrid" id="weaponGrid"></div></div>
-      <div class="sec"><div class="lbl">⚙️ Custom weapon &nbsp;<span style="color:#ffd166">(edits the ⚙️ weapon)</span></div>
-        <div class="speedrow">Type <select id="cwCat" style="flex:1"><option value="ranged">Ranged</option><option value="melee">Melee</option></select></div>
-        <div class="speedrow">DMG <input type="range" id="cwDMG" min="1" max="300" step="1" value="25"><span id="cwDMGv">25</span></div>
-        <div class="speedrow">Rate <input type="range" id="cwRATE" min="0.5" max="20" step="0.5" value="4"><span id="cwRATEv">4/s</span></div>
-        <div class="speedrow">Range <input type="range" id="cwRNG" min="30" max="800" step="10" value="350"><span id="cwRNGv">350</span></div>
-        <div class="speedrow">Pellets <input type="range" id="cwPEL" min="1" max="8" step="1" value="1"><span id="cwPELv">1</span></div>
-        <div class="speedrow">AOE <input type="range" id="cwAOE" min="0" max="120" step="5" value="0"><span id="cwAOEv">0</span></div>
-        <div class="speedrow">Pierce <input type="checkbox" id="cwPRC" style="margin-right:10px">Color <input type="color" id="cwCOL" value="#ff9df5" style="flex:1;height:26px;border:none;background:none"></div>
+      <div class="tab" data-tab="Weapons">
+        <div class="sec"><div class="lbl"><span>Double-click: everyone gets it</span></div><div class="grid" id="weaponGrid"></div></div>
+        <div class="sec"><div class="lbl">Make your own weapon</div>
+          <div class="slide"><span>Type</span><select id="cwCat"><option value="ranged">Ranged</option><option value="melee">Melee</option></select></div>
+          <div class="slide"><span>Damage</span><input type="range" id="cwDMG" min="1" max="300" step="1" value="25"><span id="cwDMGv">25</span></div>
+          <div class="slide"><span>Rate</span><input type="range" id="cwRATE" min="0.5" max="20" step="0.5" value="4"><span id="cwRATEv">4/s</span></div>
+          <div class="slide"><span>Range</span><input type="range" id="cwRNG" min="30" max="800" step="10" value="350"><span id="cwRNGv">350</span></div>
+          <div class="slide"><span>Pellets</span><input type="range" id="cwPEL" min="1" max="8" step="1" value="1"><span id="cwPELv">1</span></div>
+          <div class="slide"><span>Blast</span><input type="range" id="cwAOE" min="0" max="120" step="5" value="0"><span id="cwAOEv">0</span></div>
+          <div class="slide"><span>Pierce</span><input type="checkbox" id="cwPRC"></div>
+          <div class="slide"><span>Color</span><input type="color" id="cwCOL" value="#ff9df5"></div></div>
       </div>
-      <div class="sec"><div class="lbl">🛡️ Armour</div><div class="grid" id="armorGrid"></div></div>
-      <div class="sec"><div class="lbl">🚜 Vehicles</div><div class="grid" id="vehicleGrid"></div></div>
-      <div class="sec"><div class="lbl">💥 Strikes &nbsp;<span style="color:#ffd166">(mark a spot)</span></div><div class="grid" id="strikeGrid"></div></div>
-      <div class="sec"><div class="lbl">🛠 Build map &nbsp;<span style="color:#ffd166">(drag ground/water)</span></div><div class="grid" id="buildGrid"></div>
-        <div class="speedrow" style="margin-top:6px">Hardness <input type="range" id="hardSlider" min="0" max="100" value="60"><span id="hardVal">60</span></div></div>
-      <div class="sec"><div class="lbl">🎮 Player &nbsp;<span style="color:#ffd166">(WASD · aim cursor · Space)</span></div><div class="grid" id="playerGrid"></div></div>
-      <div class="sec"><div class="lbl">📣 Orders &nbsp;<span style="color:#ffd166">(per selected team)</span></div><div class="grid" id="orderGrid"></div></div>
-      <div class="sec"><div class="lbl">Map</div><select id="mapSel"></select></div>
-      <div class="sec"><div class="lbl">🎯 Levels &nbsp;<span style="color:#ffd166">(beat the garrison)</span></div><div class="grid" id="levelGrid"></div></div>
+      <div class="tab" data-tab="Vehicles"><div class="sec"><div class="grid" id="vehicleGrid"></div></div></div>
+      <div class="tab" data-tab="Strikes"><div class="sec"><div class="lbl"><span>Mark a spot. It hits a moment after the start.</span></div><div class="grid" id="strikeGrid"></div></div></div>
+      <div class="tab" data-tab="Map">
+        <div class="sec"><select id="mapSel" aria-label="Map"></select></div>
+        <div class="sec"><div class="lbl">Build it yourself</div><div class="grid" id="buildGrid"></div>
+          <div class="slide" style="margin-top:6px"><span>Hardness</span><input type="range" id="hardSlider" min="0" max="100" value="60"><span id="hardVal">60</span></div></div>
+      </div>
+      <div class="tab" data-tab="Levels"><div class="sec"><div class="lbl"><span>Beat the blue team with a small army.</span></div><div class="grid one" id="levelGrid"></div></div></div>
+      <div class="tab" data-tab="Command">
+        <div class="sec"><div class="lbl">Orders <span>for the team you picked above</span></div><div class="grid" id="orderGrid"></div></div>
+        <div class="sec mouse"><div class="lbl">Fight yourself</div><div class="grid one" id="playerGrid"></div></div>
+      </div>
     </div>
     <div id="controls">
-      <div class="speedrow">Speed <input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"><span id="speedVal">1×</span></div>
-      <div class="row"><button id="randBtn">🎲 Random Army</button><button id="clearBtn">🗑 Clear</button></div>
-      <div class="row"><button id="saveBtn">💾 Save Map</button><button id="loadBtn">📂 Load Map</button></div>
-      <div class="row"><button id="resetBtn">↺ Reset</button><button id="startBtn">▶ Start</button></div>
+      <div class="slide"><span>Speed</span><input type="range" id="speed" min="0.25" max="3" step="0.25" value="1"><span id="speedVal">1×</span></div>
+      <div class="row"><button id="randBtn">Random</button><button id="clearBtn">Clear</button><button id="saveBtn">Save</button><button id="loadBtn">Load</button></div>
+      <div class="row"><button id="resetBtn">Reset</button><button id="startBtn">Start</button></div>
     </div>
   </div>
   <div id="box"><div><h3 id="boxTitle"></h3><p id="boxSays"></p><textarea id="boxCode" rows="4" spellcheck="false"></textarea><div class="row" id="boxRow"></div></div></div>
   <div id="stage">
     <canvas id="cv" width="1280" height="720"></canvas>
-    <div id="hint"><span>Click to place a fighter • drag to place many</span><span class="mouse"> • right-click to delete</span></div>
+    <div id="says"><div id="goal"></div><div id="hint"></div><div id="toast" role="status"></div></div>
     <div id="counts"><span style="color:var(--red)" id="cRed">0</span><span style="color:var(--dim)">vs</span><span style="color:var(--blue)" id="cBlue">0</span></div>
-    <div id="banner"><h2 id="bTitle"></h2><p id="bWhy">Press Reset to set up again</p></div>
+    <div id="banner"><h2 id="bTitle"></h2><p id="bWhy"></p><div class="end"><button id="nextBtn">Next level</button><button id="againBtn">Play again</button><button id="changeBtn">Change the armies</button></div></div>
   </div>
 
 <script>
 /* ===================== DATA (shared with top-down version) ===================== */
 const SKINS = [
-  { id:'soldier', name:'Soldier', em:'🪖', hp:100, speed:1.0, size:14, color:'#6b8f3a' },
-  { id:'scout',   name:'Scout',   em:'🏃', hp:60,  speed:1.9, size:11, color:'#d4b13a' },
-  { id:'ninja',   name:'Ninja',   em:'🥷', hp:80,  speed:1.55,size:12, color:'#2b2f38' },
-  { id:'knight',  name:'Knight',  em:'🛡️', hp:170, speed:0.82,size:15, color:'#5b7fa6' },
-  { id:'tank',    name:'Tank',    em:'🦾', hp:260, speed:0.6, size:20, color:'#7d8590' },
-  { id:'zombie',  name:'Zombie',  em:'🧟', hp:130, speed:0.7, size:14, color:'#5a7d4a' },
-  { id:'robot',   name:'Robot',   em:'🤖', hp:150, speed:1.0, size:15, color:'#9aa7b8' },
-  { id:'giant',   name:'Giant',   em:'🗿', hp:480, speed:0.5, size:30, color:'#8a6d4a' },
-  { id:'custom',  name:'Custom',  em:'⭐', hp:150, speed:1.2, size:16, color:'#c86bff' },   // editable via ⭐ Custom unit panel
+  { id:'soldier', name:'Soldier', hp:100, speed:1.0, size:14, color:'#6b8f3a' },
+  { id:'scout',   name:'Scout', hp:60,  speed:1.9, size:11, color:'#d4b13a' },
+  { id:'ninja',   name:'Ninja', hp:80,  speed:1.55,size:12, color:'#2b2f38' },
+  { id:'knight',  name:'Knight', hp:170, speed:0.82,size:15, color:'#5b7fa6' },
+  { id:'tank',    name:'Tank', hp:260, speed:0.6, size:20, color:'#7d8590' },
+  { id:'zombie',  name:'Zombie', hp:130, speed:0.7, size:14, color:'#5a7d4a' },
+  { id:'robot',   name:'Robot', hp:150, speed:1.0, size:15, color:'#9aa7b8' },
+  { id:'giant',   name:'Giant', hp:480, speed:0.5, size:30, color:'#8a6d4a' },
+  { id:'custom',  name:'Custom', hp:150, speed:1.2, size:16, color:'#c86bff' },   // editable via ⭐ Custom unit panel
 ];
 const WEAPONS = [
-  { id:'fists',  name:'Fists',  em:'👊', cat:'melee',  dmg:8,  range:34, cd:380,  knock:120, color:'#ddd' },
-  { id:'knife',  name:'Knife',  em:'🔪', cat:'melee',  dmg:15, range:38, cd:330,  knock:110, color:'#cdd' },
-  { id:'sword',  name:'Sword',  em:'⚔️', cat:'melee',  dmg:26, range:54, cd:560,  knock:220, color:'#cfe' },
-  { id:'spear',  name:'Spear',  em:'🔱', cat:'melee',  dmg:22, range:74, cd:680,  knock:240, color:'#dca' },
-  { id:'hammer', name:'Hammer', em:'🔨', cat:'melee',  dmg:48, range:52, cd:1050, knock:560, color:'#fb6' },
-  { id:'katana', name:'Katana', em:'🗡️', cat:'melee',  dmg:30, range:58, cd:480,  knock:200, color:'#aef' },
-  { id:'pistol', name:'Pistol', em:'🔫', cat:'ranged', dmg:18, range:300, cd:430, speed:560, spread:0.04, pellets:1, aoe:0, knock:60,  color:'#ffe27a' },
-  { id:'rifle',  name:'Rifle',  em:'🎯', cat:'ranged', dmg:13, range:380, cd:120, speed:680, spread:0.05, pellets:1, aoe:0, knock:40,  color:'#ffd166' },
-  { id:'shotgun',name:'Shotgun',em:'💥', cat:'ranged', dmg:8,  range:180, cd:780, speed:520, spread:0.22, pellets:7, aoe:0, knock:90,  color:'#ffb86b' },
-  { id:'sniper', name:'Sniper', em:'🔭', cat:'ranged', dmg:95, range:700, cd:1500,speed:1200,spread:0.004,pellets:1, aoe:0, pierce:true, knock:160, color:'#7af7ff' },
-  { id:'minigun',name:'Minigun',em:'🌀', cat:'ranged', dmg:7,  range:340, cd:55,  speed:700, spread:0.10, pellets:1, aoe:0, knock:30,  color:'#ff9e57' },
-  { id:'rocket', name:'Rocket', em:'🚀', cat:'ranged', dmg:65, range:420, cd:1300,speed:380, spread:0.02, pellets:1, aoe:80, knock:420, color:'#ff6b4a' },
-  { id:'flame',  name:'Flame',  em:'🔥', cat:'ranged', dmg:4,  range:120, cd:45,  speed:340, spread:0.18, pellets:2, aoe:0, life:0.3, knock:0, soft:true, color:'#ff7b2e' },
-  { id:'freeze', name:'Freeze', em:'❄️', cat:'ranged', dmg:6,  range:240, cd:110, speed:480, spread:0.06, pellets:1, aoe:0, slow:0.45, knock:20, color:'#9fe3ff' },
-  { id:'railgun',name:'Railgun',em:'⚡', cat:'ranged', dmg:115,range:760, cd:1800,speed:1700,spread:0,    pellets:1, aoe:0, pierce:true, knock:260, color:'#b18bff' },
-  { id:'bow',    name:'Bow',    em:'🏹', cat:'ranged', dmg:36, range:360, cd:720, speed:600, spread:0.02, pellets:1, aoe:0, knock:120, color:'#caa15a' },
+  { id:'fists',  name:'Fists', cat:'melee',  dmg:8,  range:34, cd:380,  knock:120, color:'#ddd' },
+  { id:'knife',  name:'Knife', cat:'melee',  dmg:15, range:38, cd:330,  knock:110, color:'#cdd' },
+  { id:'sword',  name:'Sword', cat:'melee',  dmg:26, range:54, cd:560,  knock:220, color:'#cfe' },
+  { id:'spear',  name:'Spear', cat:'melee',  dmg:22, range:74, cd:680,  knock:240, color:'#dca' },
+  { id:'hammer', name:'Hammer', cat:'melee',  dmg:48, range:52, cd:1050, knock:560, color:'#fb6' },
+  { id:'katana', name:'Katana', cat:'melee',  dmg:30, range:58, cd:480,  knock:200, color:'#aef' },
+  { id:'pistol', name:'Pistol', cat:'ranged', dmg:18, range:300, cd:430, speed:560, spread:0.04, pellets:1, aoe:0, knock:60,  color:'#ffe27a' },
+  { id:'rifle',  name:'Rifle', cat:'ranged', dmg:13, range:380, cd:120, speed:680, spread:0.05, pellets:1, aoe:0, knock:40,  color:'#ffd166' },
+  { id:'shotgun',name:'Shotgun', cat:'ranged', dmg:8,  range:180, cd:780, speed:520, spread:0.22, pellets:7, aoe:0, knock:90,  color:'#ffb86b' },
+  { id:'sniper', name:'Sniper', cat:'ranged', dmg:95, range:700, cd:1500,speed:1200,spread:0.004,pellets:1, aoe:0, pierce:true, knock:160, color:'#7af7ff' },
+  { id:'minigun',name:'Minigun', cat:'ranged', dmg:7,  range:340, cd:55,  speed:700, spread:0.10, pellets:1, aoe:0, knock:30,  color:'#ff9e57' },
+  { id:'rocket', name:'Rocket', cat:'ranged', dmg:65, range:420, cd:1300,speed:380, spread:0.02, pellets:1, aoe:80, knock:420, color:'#ff6b4a' },
+  { id:'flame',  name:'Flame', cat:'ranged', dmg:4,  range:120, cd:45,  speed:340, spread:0.18, pellets:2, aoe:0, life:0.3, knock:0, soft:true, color:'#ff7b2e' },
+  { id:'freeze', name:'Freeze', cat:'ranged', dmg:6,  range:240, cd:110, speed:480, spread:0.06, pellets:1, aoe:0, slow:0.45, knock:20, color:'#9fe3ff' },
+  { id:'railgun',name:'Railgun', cat:'ranged', dmg:115,range:760, cd:1800,speed:1700,spread:0,    pellets:1, aoe:0, pierce:true, knock:260, color:'#b18bff' },
+  { id:'bow',    name:'Bow', cat:'ranged', dmg:36, range:360, cd:720, speed:600, spread:0.02, pellets:1, aoe:0, knock:120, color:'#caa15a' },
   // ── more melee ──
-  { id:'mace',     name:'Mace',      em:'🏏', cat:'melee', dmg:34, range:50,  cd:720,  knock:340, color:'#cbd' },
-  { id:'battleaxe',name:'Battleaxe', em:'🪓', cat:'melee', dmg:42, range:54,  cd:820,  knock:320, color:'#dcb' },
-  { id:'greatsword',name:'Greatsword',em:'🤺',cat:'melee', dmg:55, range:72,  cd:950,  knock:380, color:'#dfe' },
-  { id:'whip',     name:'Whip',      em:'🪢', cat:'melee', dmg:16, range:100, cd:560,  knock:160, color:'#caa' },
-  { id:'scythe',   name:'Scythe',    em:'🌾', cat:'melee', dmg:44, range:66,  cd:860,  knock:300, color:'#bdc' },
-  { id:'chainsaw', name:'Chainsaw',  em:'🪚', cat:'melee', dmg:13, range:46,  cd:140,  knock:70,  color:'#fc6' },
+  { id:'mace',     name:'Mace', cat:'melee', dmg:34, range:50,  cd:720,  knock:340, color:'#cbd' },
+  { id:'battleaxe',name:'Battleaxe', cat:'melee', dmg:42, range:54,  cd:820,  knock:320, color:'#dcb' },
+  { id:'greatsword',name:'Greatsword',cat:'melee', dmg:55, range:72,  cd:950,  knock:380, color:'#dfe' },
+  { id:'whip',     name:'Whip', cat:'melee', dmg:16, range:100, cd:560,  knock:160, color:'#caa' },
+  { id:'scythe',   name:'Scythe', cat:'melee', dmg:44, range:66,  cd:860,  knock:300, color:'#bdc' },
+  { id:'chainsaw', name:'Chainsaw', cat:'melee', dmg:13, range:46,  cd:140,  knock:70,  color:'#fc6' },
   // ── more ranged ──
-  { id:'smg',      name:'SMG',       em:'💨', cat:'ranged', dmg:10, range:300, cd:80,  speed:660, spread:0.07, pellets:1, aoe:0,  knock:35,  color:'#ffe0a0' },
-  { id:'revolver', name:'Revolver',  em:'🤠', cat:'ranged', dmg:42, range:340, cd:600, speed:720, spread:0.02, pellets:1, aoe:0,  knock:90,  color:'#ffd27a' },
-  { id:'crossbow', name:'Crossbow',  em:'🎯', cat:'ranged', dmg:52, range:400, cd:900, speed:660, spread:0.01, pellets:1, aoe:0,  pierce:true, knock:140, color:'#b9925a' },
-  { id:'glauncher',name:'Grenade L.',em:'💣', cat:'ranged', dmg:55, range:380, cd:1400,speed:360, spread:0.02, pellets:1, aoe:75, knock:300, color:'#8fae4a' },
-  { id:'flak',     name:'Flak Cannon',em:'🎆',cat:'ranged', dmg:16, range:240, cd:1000,speed:460, spread:0.20, pellets:5, aoe:30, knock:120, color:'#ff9e57' },
-  { id:'laser',    name:'Laser',     em:'🔆', cat:'ranged', dmg:28, range:640, cd:180, speed:2400,spread:0,    pellets:1, aoe:0,  pierce:true, knock:20, color:'#ff5fa0' },
-  { id:'plasma',   name:'Plasma',    em:'🟢', cat:'ranged', dmg:30, range:380, cd:280, speed:540, spread:0.03, pellets:1, aoe:35, knock:80,  color:'#7dffb0' },
-  { id:'lmg',      name:'LMG',       em:'⛓️', cat:'ranged', dmg:12, range:420, cd:95,  speed:700, spread:0.06, pellets:1, aoe:0,  knock:40,  color:'#ffce66' },
-  { id:'cannon',   name:'Cannon',    em:'🎇', cat:'ranged', dmg:95, range:460, cd:1900,speed:440, spread:0.01, pellets:1, aoe:95, knock:520, color:'#ff8a4a' },
-  { id:'harpoon',  name:'Harpoon',   em:'🪝', cat:'ranged', dmg:60, range:380, cd:1000,speed:760, spread:0.005,pellets:1, aoe:0,  pierce:true, knock:220, color:'#9fd0e0' },
+  { id:'smg',      name:'SMG', cat:'ranged', dmg:10, range:300, cd:80,  speed:660, spread:0.07, pellets:1, aoe:0,  knock:35,  color:'#ffe0a0' },
+  { id:'revolver', name:'Revolver', cat:'ranged', dmg:42, range:340, cd:600, speed:720, spread:0.02, pellets:1, aoe:0,  knock:90,  color:'#ffd27a' },
+  { id:'crossbow', name:'Crossbow', cat:'ranged', dmg:52, range:400, cd:900, speed:660, spread:0.01, pellets:1, aoe:0,  pierce:true, knock:140, color:'#b9925a' },
+  { id:'glauncher',name:'Grenade L.', cat:'ranged', dmg:55, range:380, cd:1400,speed:360, spread:0.02, pellets:1, aoe:75, knock:300, color:'#8fae4a' },
+  { id:'flak',     name:'Flak Cannon',cat:'ranged', dmg:16, range:240, cd:1000,speed:460, spread:0.20, pellets:5, aoe:30, knock:120, color:'#ff9e57' },
+  { id:'laser',    name:'Laser', cat:'ranged', dmg:28, range:640, cd:180, speed:2400,spread:0,    pellets:1, aoe:0,  pierce:true, knock:20, color:'#ff5fa0' },
+  { id:'plasma',   name:'Plasma', cat:'ranged', dmg:30, range:380, cd:280, speed:540, spread:0.03, pellets:1, aoe:35, knock:80,  color:'#7dffb0' },
+  { id:'lmg',      name:'LMG', cat:'ranged', dmg:12, range:420, cd:95,  speed:700, spread:0.06, pellets:1, aoe:0,  knock:40,  color:'#ffce66' },
+  { id:'cannon',   name:'Cannon', cat:'ranged', dmg:95, range:460, cd:1900,speed:440, spread:0.01, pellets:1, aoe:95, knock:520, color:'#ff8a4a' },
+  { id:'harpoon',  name:'Harpoon', cat:'ranged', dmg:60, range:380, cd:1000,speed:760, spread:0.005,pellets:1, aoe:0,  pierce:true, knock:220, color:'#9fd0e0' },
   // ── from the PVP roster: guns ──
-  { id:'m4a1',     name:'M4A1',      em:'🪖', cat:'ranged', dmg:24, range:380, cd:125, speed:720, spread:0.05, pellets:1, aoe:0,  knock:40,  color:'#cfd6e0' },
-  { id:'ak47',     name:'AK-47',     em:'🔫', cat:'ranged', dmg:25, range:380, cd:143, speed:700, spread:0.06, pellets:1, aoe:0,  knock:45,  color:'#b08040' },
-  { id:'an94',     name:'AN-94',     em:'🎯', cat:'ranged', dmg:24, range:400, cd:120, speed:760, spread:0.04, pellets:1, aoe:0,  knock:45,  color:'#6b7a3a' },
-  { id:'garand',   name:'M1 Garand', em:'🥖', cat:'ranged', dmg:78, range:480, cd:333, speed:900, spread:0.01, pellets:1, aoe:0,  knock:120, color:'#c9a25a' },
-  { id:'plasmacarb',name:'Plasma Carbine',em:'🟩',cat:'ranged',dmg:18,range:380,cd:143,speed:560, spread:0.04, pellets:1, aoe:0,  knock:50,  color:'#7dffd0' },
-  { id:'arcrifle', name:'Arc Rifle', em:'🔌', cat:'ranged', dmg:22, range:340, cd:200, speed:900, spread:0.03, pellets:1, aoe:0,  slow:0.3, knock:40, color:'#b18bff' },
-  { id:'coilgun',  name:'Coilgun',   em:'🧲', cat:'ranged', dmg:92, range:600, cd:1000,speed:1400,spread:0,    pellets:1, aoe:0,  pierce:true, knock:200, color:'#cfe0ff' },
-  { id:'antimat',  name:'Anti-Material',em:'🦏',cat:'ranged',dmg:180,range:760, cd:1500,speed:1500,spread:0,   pellets:1, aoe:0,  pierce:true, knock:280, color:'#ffd27a' },
-  { id:'voidharv', name:'Void Harvester',em:'🕳️',cat:'ranged',dmg:130,range:440,cd:1000,speed:800, spread:0.02, pellets:1, aoe:45, knock:320, color:'#b06bff' },
-  { id:'solarlance',name:'Solar Lance',em:'☀️',cat:'ranged', dmg:12, range:640, cd:60,  speed:2200,spread:0,    pellets:1, aoe:0,  pierce:true, knock:10,  color:'#ffe14a' },
+  { id:'m4a1',     name:'M4A1', cat:'ranged', dmg:24, range:380, cd:125, speed:720, spread:0.05, pellets:1, aoe:0,  knock:40,  color:'#cfd6e0' },
+  { id:'ak47',     name:'AK-47', cat:'ranged', dmg:25, range:380, cd:143, speed:700, spread:0.06, pellets:1, aoe:0,  knock:45,  color:'#b08040' },
+  { id:'an94',     name:'AN-94', cat:'ranged', dmg:24, range:400, cd:120, speed:760, spread:0.04, pellets:1, aoe:0,  knock:45,  color:'#6b7a3a' },
+  { id:'garand',   name:'M1 Garand', cat:'ranged', dmg:78, range:480, cd:333, speed:900, spread:0.01, pellets:1, aoe:0,  knock:120, color:'#c9a25a' },
+  { id:'plasmacarb',name:'Plasma Carbine',cat:'ranged',dmg:18,range:380,cd:143,speed:560, spread:0.04, pellets:1, aoe:0,  knock:50,  color:'#7dffd0' },
+  { id:'arcrifle', name:'Arc Rifle', cat:'ranged', dmg:22, range:340, cd:200, speed:900, spread:0.03, pellets:1, aoe:0,  slow:0.3, knock:40, color:'#b18bff' },
+  { id:'coilgun',  name:'Coilgun', cat:'ranged', dmg:92, range:600, cd:1000,speed:1400,spread:0,    pellets:1, aoe:0,  pierce:true, knock:200, color:'#cfe0ff' },
+  { id:'antimat',  name:'Anti-Material',cat:'ranged',dmg:180,range:760, cd:1500,speed:1500,spread:0,   pellets:1, aoe:0,  pierce:true, knock:280, color:'#ffd27a' },
+  { id:'voidharv', name:'Void Harvester',cat:'ranged',dmg:130,range:440,cd:1000,speed:800, spread:0.02, pellets:1, aoe:45, knock:320, color:'#b06bff' },
+  { id:'solarlance',name:'Solar Lance',cat:'ranged', dmg:12, range:640, cd:60,  speed:2200,spread:0,    pellets:1, aoe:0,  pierce:true, knock:10,  color:'#ffe14a' },
   // ── from the PVP roster: explosives ──
-  { id:'rpg',      name:'RPG-7',     em:'🚀', cat:'ranged', dmg:120,range:440, cd:1000,speed:420, spread:0.01, pellets:1, aoe:90, knock:520, color:'#d0d0a0' },
-  { id:'bazooka',  name:'Bazooka',   em:'💥', cat:'ranged', dmg:140,range:440, cd:1100,speed:400, spread:0.01, pellets:1, aoe:100,knock:600, color:'#b0b070' },
-  { id:'gravlaunch',name:'Gravity Launcher',em:'🌌',cat:'ranged',dmg:75,range:420,cd:1000,speed:420,spread:0.02,pellets:1,aoe:75,knock:480,color:'#9b6bff' },
-  { id:'mortar',   name:'Mortar Rifle',em:'🎇',cat:'ranged', dmg:85, range:460, cd:1000,speed:500, spread:0.02, pellets:1, aoe:60, knock:300, color:'#9aa' },
-  { id:'nebula',   name:'Nebula Mortar',em:'🌠',cat:'ranged',dmg:110,range:480, cd:1000,speed:480, spread:0.02, pellets:1, aoe:80, knock:380, color:'#b07bd0' },
-  { id:'stormcan', name:'Storm Cannon',em:'⛈️',cat:'ranged', dmg:70, range:420, cd:500, speed:560, spread:0.02, pellets:1, aoe:50, knock:220, color:'#7fa0ff' },
-  { id:'potato',   name:'Potato Cannon',em:'🥔',cat:'ranged',dmg:60, range:360, cd:1000,speed:420, spread:0.02, pellets:1, aoe:0,  knock:200, color:'#c8a060' },
-  { id:'boombow',  name:'Boombow',   em:'🎆', cat:'ranged', dmg:95, range:400, cd:1000,speed:560, spread:0.01, pellets:1, aoe:50, knock:240, color:'#ffaa22' },
+  { id:'rpg',      name:'RPG-7', cat:'ranged', dmg:120,range:440, cd:1000,speed:420, spread:0.01, pellets:1, aoe:90, knock:520, color:'#d0d0a0' },
+  { id:'bazooka',  name:'Bazooka', cat:'ranged', dmg:140,range:440, cd:1100,speed:400, spread:0.01, pellets:1, aoe:100,knock:600, color:'#b0b070' },
+  { id:'gravlaunch',name:'Gravity Launcher',cat:'ranged',dmg:75,range:420,cd:1000,speed:420,spread:0.02,pellets:1,aoe:75,knock:480,color:'#9b6bff' },
+  { id:'mortar',   name:'Mortar Rifle',cat:'ranged', dmg:85, range:460, cd:1000,speed:500, spread:0.02, pellets:1, aoe:60, knock:300, color:'#9aa' },
+  { id:'nebula',   name:'Nebula Mortar',cat:'ranged',dmg:110,range:480, cd:1000,speed:480, spread:0.02, pellets:1, aoe:80, knock:380, color:'#b07bd0' },
+  { id:'stormcan', name:'Storm Cannon',cat:'ranged', dmg:70, range:420, cd:500, speed:560, spread:0.02, pellets:1, aoe:50, knock:220, color:'#7fa0ff' },
+  { id:'potato',   name:'Potato Cannon',cat:'ranged',dmg:60, range:360, cd:1000,speed:420, spread:0.02, pellets:1, aoe:0,  knock:200, color:'#c8a060' },
+  { id:'boombow',  name:'Boombow', cat:'ranged', dmg:95, range:400, cd:1000,speed:560, spread:0.01, pellets:1, aoe:50, knock:240, color:'#ffaa22' },
   // ── from the PVP roster: melee ──
-  { id:'lightsabre',name:'Lightsabre',em:'⚡',cat:'melee', dmg:72, range:58,  cd:500,  knock:260, color:'#6cf' },
-  { id:'fireaxe',  name:'Fire Axe',  em:'🪓', cat:'melee', dmg:85, range:56,  cd:1000, knock:360, color:'#f86' },
-  { id:'gravhammer',name:'Gravity Hammer',em:'🔨',cat:'melee',dmg:110,range:60,cd:1100, knock:760, color:'#b18bff' },
-  { id:'titanhammer',name:'Titan Hammer',em:'🗿',cat:'melee',dmg:95, range:60,  cd:1050, knock:640, color:'#fb6' },
-  { id:'machete',  name:'Machete',   em:'🔪', cat:'melee', dmg:56, range:52,  cd:520,  knock:200, color:'#cdd' },
-  { id:'combataxe',name:'Combat Axe', em:'🪓', cat:'melee', dmg:78, range:54,  cd:900,  knock:340, color:'#dcb' },
-  { id:'voltwhip', name:'Volt Whip',  em:'🪢', cat:'melee', dmg:50, range:120, cd:600,  knock:200, color:'#9fdcff' },
-  { id:'vampblade',name:'Vampire Blade',em:'🦇',cat:'melee',dmg:52, range:54,  cd:520,  knock:200, color:'#f5a' },
+  { id:'lightsabre',name:'Lightsabre',cat:'melee', dmg:72, range:58,  cd:500,  knock:260, color:'#6cf' },
+  { id:'fireaxe',  name:'Fire Axe', cat:'melee', dmg:85, range:56,  cd:1000, knock:360, color:'#f86' },
+  { id:'gravhammer',name:'Gravity Hammer',cat:'melee',dmg:110,range:60,cd:1100, knock:760, color:'#b18bff' },
+  { id:'titanhammer',name:'Titan Hammer',cat:'melee',dmg:95, range:60,  cd:1050, knock:640, color:'#fb6' },
+  { id:'machete',  name:'Machete', cat:'melee', dmg:56, range:52,  cd:520,  knock:200, color:'#cdd' },
+  { id:'combataxe',name:'Combat Axe', cat:'melee', dmg:78, range:54,  cd:900,  knock:340, color:'#dcb' },
+  { id:'voltwhip', name:'Volt Whip', cat:'melee', dmg:50, range:120, cd:600,  knock:200, color:'#9fdcff' },
+  { id:'vampblade',name:'Vampire Blade',cat:'melee',dmg:52, range:54,  cd:520,  knock:200, color:'#f5a' },
   // ── thrown (lobbed arc) ──
-  { id:'grenade',   name:'Frag Grenade', em:'💣', cat:'ranged', dmg:70,  range:330, cd:1600, speed:0, lob:true, aoe:70, knock:240, color:'#5a7d3a' },
-  { id:'molotov',   name:'Molotov',      em:'🔥', cat:'ranged', dmg:12,  range:300, cd:1700, speed:0, lob:true, aoe:36, knock:40,  hazard:'fire', color:'#ff7b2e' },
-  { id:'dynamite',  name:'Dynamite',     em:'🧨', cat:'ranged', dmg:110, range:300, cd:2300, speed:0, lob:true, aoe:95, knock:420, color:'#c0392b' },
-  { id:'gasgrenade',name:'Gas Grenade',  em:'☠️', cat:'ranged', dmg:8,   range:320, cd:1900, speed:0, lob:true, aoe:20, knock:20,  hazard:'gas',  color:'#9bd36a' },
-  { id:'c4',        name:'C4',           em:'🧱', cat:'ranged', dmg:150, range:300, cd:2600, speed:0, lob:true, aoe:0,  knock:480, hazard:'c4',   color:'#d0b048' },
-  { id:'customw',   name:'Custom Wpn',   em:'⚙️', cat:'ranged', dmg:25,  range:350, cd:250, speed:700, spread:0.03, pellets:1, aoe:0, knock:60, color:'#ff9df5' },  // editable via ⚙️ panel
+  { id:'grenade',   name:'Frag Grenade', cat:'ranged', dmg:70,  range:330, cd:1600, speed:0, lob:true, aoe:70, knock:240, color:'#5a7d3a' },
+  { id:'molotov',   name:'Molotov', cat:'ranged', dmg:12,  range:300, cd:1700, speed:0, lob:true, aoe:36, knock:40,  hazard:'fire', color:'#ff7b2e' },
+  { id:'dynamite',  name:'Dynamite', cat:'ranged', dmg:110, range:300, cd:2300, speed:0, lob:true, aoe:95, knock:420, color:'#c0392b' },
+  { id:'gasgrenade',name:'Gas Grenade', cat:'ranged', dmg:8,   range:320, cd:1900, speed:0, lob:true, aoe:20, knock:20,  hazard:'gas',  color:'#9bd36a' },
+  { id:'c4',        name:'C4', cat:'ranged', dmg:150, range:300, cd:2600, speed:0, lob:true, aoe:0,  knock:480, hazard:'c4',   color:'#d0b048' },
+  { id:'customw',   name:'Custom Wpn', cat:'ranged', dmg:25,  range:350, cd:250, speed:700, spread:0.03, pellets:1, aoe:0, knock:60, color:'#ff9df5' },  // editable via ⚙️ panel
 ];
 // weapon power = first-shot (alpha) + DPS + range + AOE + special effects
 function weaponPower(id){ const w=wepById(id); if(!w) return 50;
@@ -212,44 +237,44 @@ function unitPower(u){ if(u.kind==='vehicle'){ const v=u.vt; return Math.round(v
 /* ===================== ARMOUR (worn by units) ===================== */
 // dr = damage reduction (0-1), hp = bonus HP, spd = move multiplier
 const ARMORS = [
-  { id:'none',     name:'No Armour',       em:'➖', dr:0,    hp:0,   spd:1,    color:null },
-  { id:'vest',     name:'Light Vest',      em:'🦺', dr:0.15, hp:20,  spd:1,    color:'#3f7d4a' },
-  { id:'tactical', name:'Tactical Armour', em:'🛡️', dr:0.32, hp:55,  spd:0.95, color:'#3a4a63' },
-  { id:'heavy',    name:'Heavy Plate',     em:'⛓️', dr:0.45, hp:110, spd:0.85, color:'#5a6470' },
-  { id:'jugg',     name:'Juggernaut',      em:'🦾', dr:0.6,  hp:220, spd:0.7,  color:'#6a6f7a' },
+  { id:'none',     name:'No Armour', dr:0,    hp:0,   spd:1,    color:null },
+  { id:'vest',     name:'Light Vest', dr:0.15, hp:20,  spd:1,    color:'#3f7d4a' },
+  { id:'tactical', name:'Tactical Armour', dr:0.32, hp:55,  spd:0.95, color:'#3a4a63' },
+  { id:'heavy',    name:'Heavy Plate', dr:0.45, hp:110, spd:0.85, color:'#5a6470' },
+  { id:'jugg',     name:'Juggernaut', dr:0.6,  hp:220, spd:0.7,  color:'#6a6f7a' },
 ];
 const ARMOR_OF = new Map(ARMORS.map(a=>[a.id,a])), armorById = id => ARMOR_OF.get(id) || ARMORS[0];
 
 /* ===================== COMBAT VEHICLES ===================== */
 // domain: ground | air. proj: shell|bullet|arc|bomb|rocket. alt = flight height (smaller = higher).
 const VEHICLES = [
-  { id:'tank',      name:'Tank',          em:'🛡️', domain:'ground', hp:900,  speed:0.5,  w:96,  h:46,  color:'#5a6b3a', fireCd:1700, dmg:90,  range:540,  proj:'shell',  pspeed:640, aoe:80,  knock:300, pcolor:'#ffd27a' },
-  { id:'apc',       name:'APC',           em:'🚙', domain:'ground', hp:550,  speed:1.1,  w:80,  h:42,  color:'#4a5a6a', fireCd:110,  dmg:14,  range:430,  proj:'bullet', pspeed:780, aoe:0,   knock:40,  pcolor:'#ffe27a' },
-  { id:'artillery', name:'Artillery',     em:'💥', domain:'ground', hp:600,  speed:0.25, w:104, h:40,  color:'#6a5a3a', fireCd:3000, dmg:150, range:1200, proj:'arc',    pspeed:0,   aoe:130, knock:520, pcolor:'#ff9e57' },
-  { id:'mech',      name:'Mech Walker',   em:'🤖', domain:'ground', hp:1200, speed:0.45, w:66,  h:100, color:'#7d6a8a', fireCd:150,  dmg:18,  range:500,  proj:'bullet', pspeed:820, aoe:0,   knock:50,  pcolor:'#c8a0ff', walker:true },
-  { id:'attacker',  name:'Attack Plane',  em:'✈️', domain:'air',    hp:380,  speed:2.4,  w:104, h:30,  color:'#5b7fa6', fireCd:90,   dmg:16,  range:540,  proj:'bullet', pspeed:920, aoe:0,   knock:40,  pcolor:'#ffd166', alt:170 },
-  { id:'bomber',    name:'Bomber Plane',  em:'🛩️', domain:'air',    hp:760,  speed:1.25, w:150, h:42,  color:'#4a5560', fireCd:1300, dmg:120, range:340,  proj:'bomb',   pspeed:0,   aoe:140, knock:520, pcolor:'#ff7b3a', alt:115 },
-  { id:'heli',      name:'Helicopter',    em:'🚁', domain:'air',    hp:520,  speed:1.7,  w:104, h:34,  color:'#3a5a4a', fireCd:260,  dmg:42,  range:500,  proj:'rocket', pspeed:560, aoe:55,  knock:240, pcolor:'#ff6b4a', alt:210, hover:true },
+  { id:'tank',      name:'Tank', domain:'ground', hp:900,  speed:0.5,  w:96,  h:46,  color:'#5a6b3a', fireCd:1700, dmg:90,  range:540,  proj:'shell',  pspeed:640, aoe:80,  knock:300, pcolor:'#ffd27a' },
+  { id:'apc',       name:'APC', domain:'ground', hp:550,  speed:1.1,  w:80,  h:42,  color:'#4a5a6a', fireCd:110,  dmg:14,  range:430,  proj:'bullet', pspeed:780, aoe:0,   knock:40,  pcolor:'#ffe27a' },
+  { id:'artillery', name:'Artillery', domain:'ground', hp:600,  speed:0.25, w:104, h:40,  color:'#6a5a3a', fireCd:3000, dmg:150, range:1200, proj:'arc',    pspeed:0,   aoe:130, knock:520, pcolor:'#ff9e57' },
+  { id:'mech',      name:'Mech Walker', domain:'ground', hp:1200, speed:0.45, w:66,  h:100, color:'#7d6a8a', fireCd:150,  dmg:18,  range:500,  proj:'bullet', pspeed:820, aoe:0,   knock:50,  pcolor:'#c8a0ff', walker:true },
+  { id:'attacker',  name:'Attack Plane', domain:'air',    hp:380,  speed:2.4,  w:104, h:30,  color:'#5b7fa6', fireCd:90,   dmg:16,  range:540,  proj:'bullet', pspeed:920, aoe:0,   knock:40,  pcolor:'#ffd166', alt:170 },
+  { id:'bomber',    name:'Bomber Plane', domain:'air',    hp:760,  speed:1.25, w:150, h:42,  color:'#4a5560', fireCd:1300, dmg:120, range:340,  proj:'bomb',   pspeed:0,   aoe:140, knock:520, pcolor:'#ff7b3a', alt:115 },
+  { id:'heli',      name:'Helicopter', domain:'air',    hp:520,  speed:1.7,  w:104, h:34,  color:'#3a5a4a', fireCd:260,  dmg:42,  range:500,  proj:'rocket', pspeed:560, aoe:55,  knock:240, pcolor:'#ff6b4a', alt:210, hover:true },
   // ── more ground ──
-  { id:'buggy',     name:'Scout Buggy',   em:'🚙', gfx:'apc',  domain:'ground', hp:300,  speed:1.8,  w:74,  h:38,  color:'#8a7a3a', fireCd:90,   dmg:11,  range:380,  proj:'bullet', pspeed:820, aoe:0,   knock:30,  pcolor:'#ffe27a' },
-  { id:'heavytank', name:'Heavy Tank',    em:'🛡️', gfx:'tank', domain:'ground', hp:1600, speed:0.38, w:118, h:54,  color:'#4a5530', fireCd:2100, dmg:140, range:600,  proj:'shell',  pspeed:660, aoe:100, knock:420, pcolor:'#ffcf6a' },
-  { id:'flaktank',  name:'Flak Tank',     em:'💥', gfx:'tank', domain:'ground', hp:650,  speed:0.7,  w:92,  h:46,  color:'#5a6a4a', fireCd:70,   dmg:12,  range:640,  proj:'bullet', pspeed:1000,aoe:25,  knock:30,  pcolor:'#ffe27a' },
-  { id:'mlrs',      name:'Rocket Truck',  em:'🚀', gfx:'rockettruck', domain:'ground', hp:520,  speed:0.8,  w:90,  h:46,  color:'#6a4a4a', fireCd:2000, dmg:38,  range:520,  proj:'rocket', pspeed:500, aoe:50,  knock:200, pcolor:'#ff7b4a', pellets:4, spread:0.16 },
-  { id:'titan',     name:'War Titan',     em:'🦿', gfx:'mech', domain:'ground', hp:2200, speed:0.4,  w:78,  h:118, color:'#6a5a7a', fireCd:140,  dmg:24,  range:560,  proj:'bullet', pspeed:860, aoe:0,   knock:60,  pcolor:'#c8a0ff' },
+  { id:'buggy',     name:'Scout Buggy', gfx:'apc',  domain:'ground', hp:300,  speed:1.8,  w:74,  h:38,  color:'#8a7a3a', fireCd:90,   dmg:11,  range:380,  proj:'bullet', pspeed:820, aoe:0,   knock:30,  pcolor:'#ffe27a' },
+  { id:'heavytank', name:'Heavy Tank', gfx:'tank', domain:'ground', hp:1600, speed:0.38, w:118, h:54,  color:'#4a5530', fireCd:2100, dmg:140, range:600,  proj:'shell',  pspeed:660, aoe:100, knock:420, pcolor:'#ffcf6a' },
+  { id:'flaktank',  name:'Flak Tank', gfx:'tank', domain:'ground', hp:650,  speed:0.7,  w:92,  h:46,  color:'#5a6a4a', fireCd:70,   dmg:12,  range:640,  proj:'bullet', pspeed:1000,aoe:25,  knock:30,  pcolor:'#ffe27a' },
+  { id:'mlrs',      name:'Rocket Truck', gfx:'rockettruck', domain:'ground', hp:520,  speed:0.8,  w:90,  h:46,  color:'#6a4a4a', fireCd:2000, dmg:38,  range:520,  proj:'rocket', pspeed:500, aoe:50,  knock:200, pcolor:'#ff7b4a', pellets:4, spread:0.16 },
+  { id:'titan',     name:'War Titan', gfx:'mech', domain:'ground', hp:2200, speed:0.4,  w:78,  h:118, color:'#6a5a7a', fireCd:140,  dmg:24,  range:560,  proj:'bullet', pspeed:860, aoe:0,   knock:60,  pcolor:'#c8a0ff' },
   // ── more aircraft ──
-  { id:'jet',       name:'Jet Fighter',   em:'✈️', gfx:'jet',      domain:'air', hp:340, speed:3.2,  w:116, h:28,  color:'#46607a', fireCd:60,   dmg:14,  range:620,  proj:'bullet', pspeed:1150,aoe:0,   knock:35,  pcolor:'#ffd166', alt:150 },
-  { id:'drone',     name:'War Drone',     em:'🛸', gfx:'attacker', domain:'air', hp:160, speed:2.1,  w:72,  h:22,  color:'#556070', fireCd:120,  dmg:10,  range:440,  proj:'bullet', pspeed:880, aoe:0,   knock:20,  pcolor:'#7af7ff', alt:240 },
-  { id:'gunship',   name:'Gunship',       em:'🛩️', gfx:'bomber',   domain:'air', hp:900, speed:0.9,  w:158, h:44,  color:'#3a4452', fireCd:240,  dmg:48,  range:760,  proj:'shell',  pspeed:720, aoe:35,  knock:120, pcolor:'#ffae5a', alt:150 },
-  { id:'stealth',   name:'Stealth Bomber',em:'🛩️', gfx:'stealth',  domain:'air', hp:920, speed:1.05, w:170, h:54,  color:'#23262e', fireCd:1100, dmg:170, range:340,  proj:'bomb',   pspeed:0,   aoe:175, knock:560, pcolor:'#ff7b3a', alt:100 },
-  { id:'gunheli',   name:'Attack Heli',   em:'🚁', gfx:'heli',     domain:'air', hp:680, speed:1.6,  w:112, h:38,  color:'#4a5a3a', fireCd:480,  dmg:40,  range:520,  proj:'rocket', pspeed:560, aoe:48,  knock:220, pcolor:'#ff6b4a', alt:200, hover:true, pellets:2, spread:0.12 },
+  { id:'jet',       name:'Jet Fighter', gfx:'jet',      domain:'air', hp:340, speed:3.2,  w:116, h:28,  color:'#46607a', fireCd:60,   dmg:14,  range:620,  proj:'bullet', pspeed:1150,aoe:0,   knock:35,  pcolor:'#ffd166', alt:150 },
+  { id:'drone',     name:'War Drone', gfx:'attacker', domain:'air', hp:160, speed:2.1,  w:72,  h:22,  color:'#556070', fireCd:120,  dmg:10,  range:440,  proj:'bullet', pspeed:880, aoe:0,   knock:20,  pcolor:'#7af7ff', alt:240 },
+  { id:'gunship',   name:'Gunship', gfx:'bomber',   domain:'air', hp:900, speed:0.9,  w:158, h:44,  color:'#3a4452', fireCd:240,  dmg:48,  range:760,  proj:'shell',  pspeed:720, aoe:35,  knock:120, pcolor:'#ffae5a', alt:150 },
+  { id:'stealth',   name:'Stealth Bomber', gfx:'stealth',  domain:'air', hp:920, speed:1.05, w:170, h:54,  color:'#23262e', fireCd:1100, dmg:170, range:340,  proj:'bomb',   pspeed:0,   aoe:175, knock:560, pcolor:'#ff7b3a', alt:100 },
+  { id:'gunheli',   name:'Attack Heli', gfx:'heli',     domain:'air', hp:680, speed:1.6,  w:112, h:38,  color:'#4a5a3a', fireCd:480,  dmg:40,  range:520,  proj:'rocket', pspeed:560, aoe:48,  knock:220, pcolor:'#ff6b4a', alt:200, hover:true, pellets:2, spread:0.12 },
   // ── artillery & support trucks ──
-  { id:'nebelwerfer',name:'Nebelwerfer',  em:'🚀', gfx:'nebel', domain:'ground', hp:480, speed:0, w:104, h:46, color:'#5a5040', fireCd:2600, dmg:30,  range:760,  proj:'rocket', pspeed:480, aoe:45,  knock:200, pcolor:'#ff7b4a', pellets:6, spread:0.22 },
-  { id:'flametruck', name:'Flame Truck',  em:'🔥', gfx:'apc',       domain:'ground', hp:520, speed:1.0,  w:88,  h:44, color:'#7a3a2a', fireCd:50,   dmg:5,   range:150,  proj:'bullet', pspeed:320, aoe:0,   knock:8,   pcolor:'#ff7b2e', pellets:4, spread:0.22 },
-  { id:'howitzer',   name:'Howitzer',     em:'💣', gfx:'artillery', domain:'ground', hp:700, speed:0.2,  w:120, h:44, color:'#6a5a3a', fireCd:3400, dmg:170, range:1280, proj:'arc',    pspeed:0,   aoe:150, knock:560, pcolor:'#ffae5a' },
-  { id:'katyusha',   name:'Katyusha',     em:'🚀', gfx:'rockettruck',domain:'ground', hp:540, speed:0.7,  w:96,  h:46, color:'#5a4a3a', fireCd:3000, dmg:34,  range:640,  proj:'rocket', pspeed:460, aoe:48,  knock:220, pcolor:'#ff8a4a', pellets:8, spread:0.26 },
-  { id:'flak88',     name:'Flak 88',      em:'🎯', gfx:'tank',      domain:'ground', hp:600, speed:0.4,  w:100, h:46, color:'#4a5040', fireCd:1300, dmg:120, range:820,  proj:'shell',  pspeed:1300,aoe:0,   knock:200, pcolor:'#cfe0ff', pierce:true },
-  { id:'halftrack',  name:'Half-Track',   em:'🚚', gfx:'apc',       domain:'ground', hp:600, speed:1.0,  w:96,  h:44, color:'#4a5a4a', fireCd:85,   dmg:13,  range:440,  proj:'bullet', pspeed:800, aoe:0,   knock:35,  pcolor:'#ffe27a', pellets:2, spread:0.06 },
-  { id:'mortarcar',  name:'Mortar Carrier',em:'🎇',gfx:'apc',       domain:'ground', hp:480, speed:0.6,  w:84,  h:44, color:'#5a5a4a', fireCd:1800, dmg:80,  range:760,  proj:'arc',    pspeed:0,   aoe:70,  knock:300, pcolor:'#9aa8b0' },
+  { id:'nebelwerfer',name:'Nebelwerfer', gfx:'nebel', domain:'ground', hp:480, speed:0, w:104, h:46, color:'#5a5040', fireCd:2600, dmg:30,  range:760,  proj:'rocket', pspeed:480, aoe:45,  knock:200, pcolor:'#ff7b4a', pellets:6, spread:0.22 },
+  { id:'flametruck', name:'Flame Truck', gfx:'apc',       domain:'ground', hp:520, speed:1.0,  w:88,  h:44, color:'#7a3a2a', fireCd:50,   dmg:5,   range:150,  proj:'bullet', pspeed:320, aoe:0,   knock:8,   pcolor:'#ff7b2e', pellets:4, spread:0.22 },
+  { id:'howitzer',   name:'Howitzer', gfx:'artillery', domain:'ground', hp:700, speed:0.2,  w:120, h:44, color:'#6a5a3a', fireCd:3400, dmg:170, range:1280, proj:'arc',    pspeed:0,   aoe:150, knock:560, pcolor:'#ffae5a' },
+  { id:'katyusha',   name:'Katyusha', gfx:'rockettruck',domain:'ground', hp:540, speed:0.7,  w:96,  h:46, color:'#5a4a3a', fireCd:3000, dmg:34,  range:640,  proj:'rocket', pspeed:460, aoe:48,  knock:220, pcolor:'#ff8a4a', pellets:8, spread:0.26 },
+  { id:'flak88',     name:'Flak 88', gfx:'tank',      domain:'ground', hp:600, speed:0.4,  w:100, h:46, color:'#4a5040', fireCd:1300, dmg:120, range:820,  proj:'shell',  pspeed:1300,aoe:0,   knock:200, pcolor:'#cfe0ff', pierce:true },
+  { id:'halftrack',  name:'Half-Track', gfx:'apc',       domain:'ground', hp:600, speed:1.0,  w:96,  h:44, color:'#4a5a4a', fireCd:85,   dmg:13,  range:440,  proj:'bullet', pspeed:800, aoe:0,   knock:35,  pcolor:'#ffe27a', pellets:2, spread:0.06 },
+  { id:'mortarcar',  name:'Mortar Carrier',gfx:'apc',       domain:'ground', hp:480, speed:0.6,  w:84,  h:44, color:'#5a5a4a', fireCd:1800, dmg:80,  range:760,  proj:'arc',    pspeed:0,   aoe:70,  knock:300, pcolor:'#9aa8b0' },
 ];
 const vehById = id => VEHICLES.find(v=>v.id===id);
 
@@ -266,7 +291,7 @@ const LEVELS = [
     place(g,U,V){ V(940,'tank'); V(1070,'tank'); V(1200,'artillery'); U(850,'soldier','rifle'); U(890,'soldier','rifle'); } },
   { name:'5 · Air Defense', map:'Flat Field', limitType:'power', limit:680, brief:'Bring aircraft!',
     place(g,U,V){ V(900,'flaktank'); V(1060,'flaktank'); U(820,'soldier','rifle'); U(870,'soldier','rifle'); U(1170,'soldier','sniper'); } },
-  { name:'6 · Fortress Siege', map:'🏰 Fortress', limitType:'power', limit:980, brief:'Breach the keep',
+  { name:'6 · Fortress Siege', map:'Fortress', limitType:'power', limit:980, brief:'Breach the keep',
     place(g,U,V){ U(700,'soldier','sniper'); U(880,'soldier','sniper'); U(620,'soldier','rifle'); U(940,'knight','rifle'); U(370,'soldier','rifle'); V(1050,'tank'); } },
   { name:'7 · BOSS: Juggernaut', map:'Flat Field', limitType:'units', limit:6, brief:'6 units max — slay the titan',
     place(g,U,V){ units.push(makeUnit(1050,g(1050),'blue','giant','titanhammer','jugg')); U(900,'knight','sword','tactical'); U(960,'knight','sword','tactical'); U(1160,'soldier','sniper'); } },
@@ -275,11 +300,11 @@ let level = null, playerTeam = null;
 
 /* ===================== STRIKES (one-use called-in attacks) ===================== */
 const STRIKES = [
-  { id:'v2',        name:'V-2 Rocket', em:'🚀', kind:'air',    dmg:120, aoe:110, delay:2.6, fall:540, color:'#cfcfcf' },
-  { id:'missile',   name:'Missile',    em:'🎯', kind:'air',    dmg:90,  aoe:85,  delay:1.8, fall:820, color:'#ffd166' },
-  { id:'nuke',      name:'Nuke',       em:'☢️', kind:'air',    dmg:600, aoe:300, delay:4.0, fall:360, color:'#ffe27a', nuke:true },
-  { id:'torpedo',   name:'Torpedo',    em:'🐟', kind:'ground', dmg:140, aoe:95,  delay:2.0, speed:380, color:'#9fd0e0' },
-  { id:'airstrike', name:'Airstrike',  em:'✈️', kind:'air',    dmg:60,  aoe:55,  delay:2.2, fall:600, color:'#ff8a4a', carpet:true },
+  { id:'v2',        name:'V-2 Rocket', kind:'air',    dmg:120, aoe:110, delay:2.6, fall:540, color:'#cfcfcf' },
+  { id:'missile',   name:'Missile', kind:'air',    dmg:90,  aoe:85,  delay:1.8, fall:820, color:'#ffd166' },
+  { id:'nuke',      name:'Nuke', kind:'air',    dmg:600, aoe:300, delay:4.0, fall:360, color:'#ffe27a', nuke:true },
+  { id:'torpedo',   name:'Torpedo', kind:'ground', dmg:140, aoe:95,  delay:2.0, speed:380, color:'#9fd0e0' },
+  { id:'airstrike', name:'Airstrike', kind:'air',    dmg:60,  aoe:55,  delay:2.2, fall:600, color:'#ff8a4a', carpet:true },
 ];
 const strikeById = id => STRIKES.find(s=>s.id===id);
 
@@ -289,7 +314,7 @@ const WALL_C = '#2a3346', WALL_E = '#3b4760';
 function rect(x,y,w,h){ return {x,y,w,h}; }
 const FULL = rect(0,GY,W,H-GY);
 const MAPS = [
-  { name:'🛠 Sandbox (build)', build:()=>[FULL] },
+  { name:'Empty field', build:()=>[FULL] },
   { name:'Flat Field', build:()=>[FULL] },
   { name:'Platforms',  build:()=>[FULL, rect(210,510,210,20), rect(535,400,210,20), rect(860,510,210,20)] },
   { name:'The Pit',    build:()=>[rect(0,GY,510,H-GY), rect(770,GY,510,H-GY)] },               // deadly gap 510–770
@@ -325,7 +350,7 @@ const MAPS = [
   { name:'Canyon', sky:['#241a12','#0e0a07'],
     build:()=>{ const a=[FULL]; a.push(rect(0,GY-300,120,300), rect(W-120,GY-300,120,300));
       a.push(rect(W/2-110,GY-160,220,24)); a.push(rect(300,GY-90,150,20), rect(W-450,GY-90,150,20)); return a; } },
-  { name:'🏰 Fortress', sky:['#0d1119','#06080d'],
+  { name:'Fortress', sky:['#0d1119','#06080d'],
     build:()=>{ const a=[FULL];
       // top frame
       a.push(rect(487,29,396,30));        // top beam
@@ -353,7 +378,7 @@ const MAPS = [
 ];
 
 /* ===================== STATE ===================== */
-const cv = document.getElementById('cv'), ctx = cv.getContext('2d');
+const cv = document.getElementById('cv'); let ctx = cv.getContext('2d');
 let plats = MAPS[0].build();
 let controlled = null; const keys = {}; const mouse = { x:640, y:360 };   // player-controlled soldier
 let orders = { red:'charge', blue:'charge' };   // per-team army command
@@ -366,33 +391,54 @@ const byId = list => { const m=new Map(list.map(x=>[x.id,x])); return id=>m.get(
 const skinById = byId(SKINS), wepById = byId(WEAPONS);
 
 /* ===================== UI ===================== */
-function clearSel(grid){ [...grid.children].forEach(c=>c.classList.remove('sel')); }
-const FORMS=[{id:'stickman',name:'Stickman',em:'🥢'},{id:'ball',name:'Countryball',em:'🌐'}];
-const formGrid=document.getElementById('formGrid');
-FORMS.forEach(ff=>{ const el=document.createElement('div'); el.className='chip'+(ff.id===bodyStyle?' sel':'');
-  el.innerHTML=`<span class="em">${ff.em}</span><span class="nm">${ff.name}</span>`;
-  el.onclick=()=>{ bodyStyle=ff.id; [...formGrid.children].forEach((c,i)=>c.classList.toggle('sel',FORMS[i].id===bodyStyle)); };
-  formGrid.appendChild(el); });
-const skinGrid = document.getElementById('skinGrid');
-SKINS.forEach(s=>{ const el=document.createElement('div'); el.className='chip'+(s.id===brush.skin?' sel':'');
-  el.innerHTML=`<span class="em">${s.em}</span><span class="nm">${s.name}<span class="st">HP ${s.hp} · SPD ${s.speed}</span></span>`;
-  el.onclick=()=>{ brush.kind='unit'; brush.skin=s.id; sel(skinGrid,s.id,SKINS); clearSel(vehicleGrid); }; skinGrid.appendChild(el); });
-// custom unit editor — live-edits the 'custom' skin
+const $ = id => document.getElementById(id);
+const say = (el,text) => { if(el.said!==text) el.textContent=el.said=text; };       // only when it is something new
+const brushOn = more => { Object.assign(brush,more); showBrush(); };
+const skinGrid=$('skinGrid'), weaponGrid=$('weaponGrid'), levelGrid=$('levelGrid'), mapSel=$('mapSel'), startBtn=$('startBtn');
+// a small picture, made with the same drawing the field uses
+function thumb(w,h,draw){ const c=document.createElement('canvas'), field=ctx; c.width=w*2; c.height=h*2; c.style.cssText=`width:${w}px;height:${h}px`;
+  ctx=c.getContext('2d'); ctx.scale(2,2); try{ draw(w,h); } finally { ctx=field; } return c; }
+function drawMan(skin,weapon,armor,team='red',ball=bodyStyle==='ball'){ return (w,h)=>{ const u=Object.assign(makeUnit(0,0,team,skin,weapon,armor),{face:1,aim:0,country:team==='red'?'china':'canada'});
+  const k=(h-6)/4.35/30*Math.pow(30/u.size,0.8); ctx.translate(w*(weapon==='fists'?0.5:0.36),h-3); ctx.scale(k,k); (ball?drawBall:drawHumanoid)(u); }; }
+function drawArm(id){ return (w,h)=>{ const g=wepById(id), s=13, melee=g.cat==='melee', a=g.lob?-2:melee?-s*0.45:-s*0.95, b=g.lob?s:melee?Math.max(g.range*0.6,s*1.2)+s*0.3:s*2.4;
+  const k=Math.min((w-8)/(b-a),1.9); ctx.translate(w/2-k*(a+b)/2,h/2+(g.lob?4:0)); ctx.scale(k,k); drawWeaponGfx(g,s,null); }; }
+function drawCar(id,team='red'){ return (w,h)=>{ const vt=vehById(id), k=Math.min((w-6)/(vt.w*1.2),(h-6)/(vt.h*1.75)); ctx.translate(w/2,h*0.58); ctx.scale(k,k);
+  drawVehicle({...makeVehicle(0,vt.h/2,team,id), y:vt.domain==='air'?0:vt.h/2, face:1, aim:vt.gfx==='mech'||id==='mech'?0:-0.12, bob:0}); }; }
+function chip(grid,id,name,stats,draw,act){ const el=document.createElement('button'); el.type='button'; el.className='chip'+(draw?'':' word'); el.dataset.id=id;
+  if(draw) el.append(thumb(46,46,draw)); const nm=document.createElement('span'); nm.className='nm'; nm.append(name); el.append(nm); el.onclick=act; $(grid).append(el); chipStats(el,stats); return el; }
+function chipStats(el,stats){ el.querySelectorAll('.st').forEach(x=>x.remove()); for(const t of stats){ const st=document.createElement('span'); st.className='st'; st.textContent=t; el.querySelector('.nm').append(st); } }
+const chipOf=(grid,id)=>[...grid.children].find(c=>c.dataset.id===id);
+const redraw=(el,draw)=>el.querySelector('canvas').replaceWith(thumb(46,46,draw));
+const skinStats=s=>['HP '+s.hp,'Speed '+s.speed], armStats=w=>['Damage '+w.dmg+(w.pellets>1?'×'+w.pellets:''),'Power '+weaponPower(w.id)];
+const FORMS=[{id:'stickman',name:'Stickman'},{id:'ball',name:'Countryball'}];
+const BUILD_TOOLS=[{id:'ground',name:'Ground'},{id:'water',name:'Water'},{id:'barbwire',name:'Barbwire'},{id:'mine',name:'Mine'},{id:'erase',name:'Erase'}];
+const ORDERS=[{id:'charge',name:'Charge'},{id:'hold',name:'Hold'},{id:'retreat',name:'Retreat'},{id:'stop',name:'Stop'}];
+const drawTool={ ground:(w,h)=>{ for(let i=0;i<3;i++)for(let j=0;j<2;j++){ ctx.fillStyle=WALL_C; ctx.fillRect(8+i*10,16+j*10,9.4,9.4); } }, water:(w,h)=>drawWater(rect(6,20,34,18)),
+  barbwire:(w,h)=>{ ctx.translate(w/2,h*0.68); ctx.scale(0.8,0.8); drawItem({type:'barbwire',x:0,y:0}); }, mine:(w,h)=>{ ctx.translate(w/2,h*0.72); ctx.scale(1.4,1.4); drawItem({type:'mine',x:0,y:0,armed:true}); },
+  erase:(w,h)=>{ ctx.strokeStyle='#fff'; ctx.lineWidth=4; ctx.lineCap='round'; ctx.beginPath(); ctx.moveTo(15,15); ctx.lineTo(31,31); ctx.moveTo(31,15); ctx.lineTo(15,31); ctx.stroke(); } };
+const wonBefore=()=>{ try{ const l=JSON.parse(localStorage.getItem('battle-sim-levels')); return Array.isArray(l)?l:[]; }catch{ return []; } };
 let customUnit, customWeapon;                    // read the sliders
-(()=>{ const CU=skinById('custom'), idx=SKINS.indexOf(CU);
-  const refresh=()=>{ skinGrid.children[idx].querySelector('.nm').innerHTML=`${CU.name}<span class="st">HP ${CU.hp} · SPD ${CU.speed}</span>`; };
-  const pick=()=>{ brush.kind='unit'; brush.skin='custom'; sel(skinGrid,'custom',SKINS); clearSel(vehicleGrid); };
+function buildPanel(){
+  const tabs=[...document.querySelectorAll('.tab')], openTab=name=>{ tabs.forEach(t=>t.classList.toggle('on',t.dataset.tab===name)); [...$('tabs').children].forEach((b,i)=>b.classList.toggle('sel',tabs[i].dataset.tab===name)); document.querySelector('.scroll').scrollTop=0; };
+  tabs.forEach(t=>{ const b=document.createElement('button'); b.textContent=t.dataset.tab; b.onclick=()=>openTab(t.dataset.tab); $('tabs').append(b); }); openTab('Fighters');
+  FORMS.forEach(f=>chip('formGrid',f.id,f.name,[],drawMan('soldier','fists','none','red',f.id==='ball'),()=>{ bodyStyle=f.id; showBrush(); }));
+  SKINS.forEach(s=>chip('skinGrid',s.id,s.name,skinStats(s),drawMan(s.id,'fists','none','red',false),()=>brushOn({kind:'unit',skin:s.id})));
+  const arms=[['Melee',w=>w.cat==='melee'],['Guns',w=>w.cat!=='melee'&&!w.aoe&&!w.lob],['Explosives',w=>w.aoe&&!w.lob],['Thrown',w=>w.lob]];
+  const arm=w=>{ chip('weaponGrid',w.id,w.name,armStats(w),drawArm(w.id),()=>brushOn({kind:'unit',weapon:w.id})).ondblclick=()=>armEveryone(w.id); };
+  arm(wepById('customw')); for(const [title,is] of arms){ const h=document.createElement('div'); h.className='sub'; h.textContent=title; weaponGrid.append(h); WEAPONS.filter(w=>w.id!=='customw'&&is(w)).forEach(arm); }
+  ARMORS.forEach(a=>chip('armorGrid',a.id,a.name,a.dr>0?['-'+Math.round(a.dr*100)+'% damage','HP +'+a.hp]:[],drawMan('soldier','fists',a.id,'red',false),()=>brushOn({kind:'unit',armor:a.id})));
+  VEHICLES.forEach(v=>chip('vehicleGrid',v.id,v.name,['HP '+v.hp,v.domain==='air'?'Flies':'Drives'],drawCar(v.id),()=>brushOn({kind:'vehicle',vehicle:v.id})));
+  STRIKES.forEach(st=>chip('strikeGrid',st.id,st.name,['Damage '+st.dmg,'Blast '+st.aoe],(w,h)=>{ ctx.translate(w/2,h/2); ctx.rotate(2.6); ctx.scale(1.1,1.1); drawShell(st.color,st.nuke?1.6:1.2); },()=>brushOn({kind:'strike',strike:st.id})));
+  BUILD_TOOLS.forEach(b=>chip('buildGrid',b.id,b.name,[],drawTool[b.id],()=>brushOn({kind:'build',tool:b.id})));
+  ORDERS.forEach(o=>chip('orderGrid',o.id,o.name,[],null,()=>{ if(level&&brush.team!==playerTeam) return; orders[brush.team]=o.id; showBrush(); toast((brush.team==='red'?'Red':'Blue')+' → '+o.name); }));
+  chip('playerGrid','control','Be one of the fighters',['Click one of them, then Start.','WASD to walk, mouse to aim, click or Space to attack.'],null,()=>brushOn({kind:'control'}));
+  LEVELS.forEach((L,i)=>chip('levelGrid',String(i),L.name,[L.brief,L.limitType==='units'?L.limit+' units at most':'Power '+L.limit+' at most'],null,()=>loadLevel(i)).classList.remove('word'));
+  chip('levelGrid','','Free play',['No level, everything allowed'],null,()=>{ leaveLevel(); toast('Free play'); }).classList.remove('word');
+  // the two you make yourself: the sliders change them, also the ones on the field
+  const CU=skinById('custom'), CW=wepById('customw');
   customUnit=()=>{ CU.hp=+cuHP.value; cuHPv.textContent=CU.hp; CU.speed=+(+cuSPD.value).toFixed(1); cuSPDv.textContent=CU.speed;
-    CU.size=+cuSZ.value; cuSZv.textContent=CU.size; CU.color=cuCOL.value; refresh(); };
-  [cuHP,cuSPD,cuSZ,cuCOL].forEach(e=>e.oninput=()=>{ customUnit(); pick(); });
-})();
-const weaponGrid = document.getElementById('weaponGrid');
-WEAPONS.forEach(w=>{ const el=document.createElement('div'); el.className='chip'+(w.id===brush.weapon?' sel':'');
-  el.innerHTML=`<span class="em">${w.em}</span><span class="nm">${w.name}<span class="st">DMG ${w.dmg}${w.pellets>1?'×'+w.pellets:''} · ⚡${weaponPower(w.id)}</span></span><span class="tag">${w.cat[0]}</span>`;
-  el.onclick=()=>{ brush.kind='unit'; brush.weapon=w.id; sel(weaponGrid,w.id,WEAPONS); clearSel(vehicleGrid); };
-  el.ondblclick=()=>armEveryone(w.id); weaponGrid.appendChild(el); });
-// ⚙️ custom weapon editor — live-edits the 'customw' weapon
-(()=>{ const CW=wepById('customw'), idx=WEAPONS.indexOf(CW);
+    CU.size=+cuSZ.value; cuSZv.textContent=CU.size; CU.color=cuCOL.value; const el=chipOf(skinGrid,'custom'); chipStats(el,skinStats(CU)); redraw(el,drawMan('custom','fists','none','red',false)); showBrush(); };
+  [cuHP,cuSPD,cuSZ,cuCOL].forEach(e=>e.oninput=()=>{ brush.kind='unit'; brush.skin='custom'; customUnit(); });
   customWeapon=()=>{
     CW.cat=cwCat.value; CW.dmg=+cwDMG.value; cwDMGv.textContent=CW.dmg; cwRATEv.textContent=cwRATE.value+'/s'; CW.range=+cwRNG.value; cwRNGv.textContent=CW.range;
     CW.pellets=+cwPEL.value; cwPELv.textContent=CW.pellets; CW.aoe=+cwAOE.value; cwAOEv.textContent=CW.aoe; CW.pierce=cwPRC.checked; CW.color=cwCOL.value;
@@ -401,68 +447,44 @@ WEAPONS.forEach(w=>{ const el=document.createElement('div'); el.className='chip'
     CW.spread = CW.pellets>1 ? 0.16 : 0.03;
     WSHAPE['customw'] = CW.cat==='melee' ? (CW.range>90?'spear':'blade')
                        : (CW.aoe>0?'launcher':(CW.pellets>2?'shotgun':(CW.pierce?'sniper':'rifle')));
-    weaponGrid.children[idx].querySelector('.nm').innerHTML=`${CW.name}<span class="st">DMG ${CW.dmg}${CW.pellets>1?'×'+CW.pellets:''} · ⚡${weaponPower('customw')}</span>`;
-    weaponGrid.children[idx].querySelector('.tag').textContent=CW.cat[0];
-  };
-  [cwCat,cwDMG,cwRATE,cwRNG,cwPEL,cwAOE,cwPRC,cwCOL].forEach(e=>e.oninput=()=>{ customWeapon(); brush.kind='unit'; brush.weapon='customw'; sel(weaponGrid,'customw',WEAPONS); clearSel(vehicleGrid); });
-})();
-const armorGrid = document.getElementById('armorGrid');
-ARMORS.forEach(a=>{ const el=document.createElement('div'); el.className='chip'+(a.id===brush.armor?' sel':'');
-  el.innerHTML=`<span class="em">${a.em}</span><span class="nm">${a.name}<span class="st">${a.dr>0?('-'+Math.round(a.dr*100)+'% dmg · +'+a.hp+' HP'):'no protection'}</span></span>`;
-  el.onclick=()=>{ brush.kind='unit'; brush.armor=a.id; sel(armorGrid,a.id,ARMORS); clearSel(vehicleGrid); }; armorGrid.appendChild(el); });
-const vehicleGrid = document.getElementById('vehicleGrid');
-VEHICLES.forEach(v=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML=`<span class="em">${v.em}</span><span class="nm">${v.name}<span class="st">HP ${v.hp} · ${v.domain==='air'?'✈ AIR':'⬇ GND'}</span></span>`;
-  el.onclick=()=>{ brush.kind='vehicle'; brush.vehicle=v.id; sel(vehicleGrid,v.id,VEHICLES); clearSel(skinGrid); clearSel(weaponGrid); clearSel(strikeGrid); }; vehicleGrid.appendChild(el); });
-const strikeGrid = document.getElementById('strikeGrid');
-STRIKES.forEach(st=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML=`<span class="em">${st.em}</span><span class="nm">${st.name}<span class="st">DMG ${st.dmg} · ${Math.round(st.aoe)} AOE</span></span>`;
-  el.onclick=()=>{ brush.kind='strike'; brush.strike=st.id; sel(strikeGrid,st.id,STRIKES); clearSel(skinGrid); clearSel(weaponGrid); clearSel(vehicleGrid); clearSel(buildGrid); }; strikeGrid.appendChild(el); });
-const BUILD_TOOLS=[{id:'ground',name:'Ground',em:'🟫'},{id:'water',name:'Water',em:'🌊'},{id:'barbwire',name:'Barbwire',em:'⚡'},{id:'mine',name:'Mine',em:'💣'},{id:'erase',name:'Erase',em:'🧽'}];
-const buildGrid=document.getElementById('buildGrid');
-BUILD_TOOLS.forEach(bt=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML=`<span class="em">${bt.em}</span><span class="nm">${bt.name}</span>`;
-  el.onclick=()=>{ brush.kind='build'; brush.tool=bt.id; sel(buildGrid,bt.id,BUILD_TOOLS); clearSel(skinGrid); clearSel(weaponGrid); clearSel(vehicleGrid); clearSel(strikeGrid); clearSel(playerGrid); }; buildGrid.appendChild(el); });
-const playerGrid=document.getElementById('playerGrid');
-(()=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML='<span class="em">🎮</span><span class="nm">Control unit<span class="st">click a soldier</span></span>';
-  el.onclick=()=>{ brush.kind='control'; el.classList.add('sel'); clearSel(skinGrid); clearSel(weaponGrid); clearSel(vehicleGrid); clearSel(strikeGrid); clearSel(buildGrid); };
-  playerGrid.appendChild(el); })();
-const ORDERS=[{id:'charge',name:'Charge',em:'⚔️'},{id:'hold',name:'Hold',em:'🛡️'},{id:'retreat',name:'Retreat',em:'🔙'},{id:'stop',name:'Stop',em:'✋'}];
-const orderGrid=document.getElementById('orderGrid');
-ORDERS.forEach(o=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML=`<span class="em">${o.em}</span><span class="nm">${o.name}</span>`;
-  el.onclick=()=>{ if(level&&brush.team!==playerTeam) return; orders[brush.team]=o.id; refreshOrders(); toast((brush.team==='red'?'🔴 Red':'🔵 Blue')+' → '+o.name); }; orderGrid.appendChild(el); });
-function refreshOrders(){ [...orderGrid.children].forEach((c,i)=>c.classList.toggle('sel', ORDERS[i].id===orders[brush.team])); }
-const levelGrid=document.getElementById('levelGrid');
-LEVELS.forEach((L,i)=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML=`<span class="em">🎯</span><span class="nm">${L.name}<span class="st">${L.limitType==='units'?L.limit+' units':'⚡'+L.limit} · ${L.brief}</span></span>`;
-  el.onclick=()=>{ loadLevel(i); [...levelGrid.children].forEach((c,j)=>c.classList.toggle('sel',j===i)); }; levelGrid.appendChild(el); });
-(()=>{ const el=document.createElement('div'); el.className='chip';
-  el.innerHTML='<span class="em">✕</span><span class="nm">Sandbox<span class="st">exit level</span></span>';
-  el.onclick=()=>{ leaveLevel(); toast('Sandbox mode'); }; levelGrid.appendChild(el); })();
-function sel(grid,id,arr){ [...grid.children].forEach((c,i)=>c.classList.toggle('sel',arr[i].id===id)); }
-const mapSel=document.getElementById('mapSel');
+    const el=chipOf(weaponGrid,'customw'); chipStats(el,armStats(CW)); redraw(el,drawArm('customw')); showBrush(); };
+  [cwCat,cwDMG,cwRATE,cwRNG,cwPEL,cwAOE,cwPRC,cwCOL].forEach(e=>e.oninput=()=>{ brush.kind='unit'; brush.weapon='customw'; customWeapon(); });
+}
+// everything that shows what is chosen
+const HINTS={ unit:'Click to place a fighter • drag to place many', vehicle:'Click to place it', strike:'Click where it should hit', control:'Click the fighter you want to be', remove:'Click whoever should go',
+  ground:'Drag to build a wall', water:'Drag to fill in water', barbwire:'Click to put it down', mine:'Click to put it down', erase:'Click what should go' };
+function showBrush(){ const k=brush.kind, unit=k==='unit';
+  const on={ formGrid:bodyStyle, skinGrid:unit&&brush.skin, armorGrid:unit&&brush.armor, weaponGrid:unit&&brush.weapon, vehicleGrid:k==='vehicle'&&brush.vehicle, strikeGrid:k==='strike'&&brush.strike,
+    buildGrid:k==='build'&&brush.tool, playerGrid:k, orderGrid:orders[brush.team], levelGrid:level?String(LEVELS.indexOf(level)):'' };
+  for(const id in on) for(const c of $(id).children) c.classList.toggle('sel',c.dataset.id===on[id]);
+  $('teamRed').classList.toggle('sel',brush.team==='red'); $('teamBlue').classList.toggle('sel',brush.team==='blue'); $('removeBtn').classList.toggle('sel',k==='remove');
+  // what the next click puts down
+  const look = unit ? [drawMan(brush.skin,brush.weapon,brush.armor,brush.team),skinById(brush.skin).name,wepById(brush.weapon).name,'Power '+brushPower()]
+    : k==='vehicle' ? [drawCar(brush.vehicle,brush.team),vehById(brush.vehicle).name,'','Power '+brushPower()] : k==='strike' ? [null,strikeById(brush.strike).name,'','Power '+strikePower(brush.strike)] : [null,{remove:'Remove',control:'Fight yourself'}[k]||BUILD_TOOLS.find(b=>b.id===brush.tool).name,'',''];
+  const words=document.createElement('div'); for(const [tag,t] of [['b',look[1]],['span',look[2]],['span',look[2]&&look[3]?' · ':''],['span',look[3]]]) if(t){ const e=document.createElement(tag); e.textContent=t; words.append(e); }
+  $('now').replaceChildren(...(look[0]?[thumb(76,56,look[0])]:[]),words);
+  const h=$('hint'), text=document.createElement('span'); text.textContent=HINTS[k==='build'?brush.tool:k]; h.replaceChildren(text);
+  if(unit||k==='vehicle'){ const r=document.createElement('span'); r.className='mouse'; r.textContent=' • right-click to remove'; h.append(r); }
+}
+const setTeam = t => brushOn({team:t, ...(brush.kind==='remove'?{kind:'unit'}:{})});
 MAPS.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=m.name; mapSel.appendChild(o); });
 mapSel.onchange=()=>{ if(mode!=='setup') resetBattle();
   if(level) leaveLevel();
   mapIndex=+mapSel.value; plats=MAPS[mapIndex].build(); waters=[]; mapItems=MAPS[mapIndex].items?MAPS[mapIndex].items():[];
   units.forEach(u=>{ if(u.domain!=='air') u.y=u.sy=footing(u.x,u.y)??surfaceUnder(u.x,0)??u.y; }); };   // nobody hangs in the air or stands inside a wall
-document.getElementById('teamRed').onclick=()=>setTeam('red');
-document.getElementById('teamBlue').onclick=()=>setTeam('blue');
-function setTeam(t){ brush.team=t; document.getElementById('teamRed').classList.toggle('sel',t==='red'); document.getElementById('teamBlue').classList.toggle('sel',t==='blue'); refreshOrders(); }
-refreshOrders();
-const hardSlider=document.getElementById('hardSlider'), hardVal=document.getElementById('hardVal');
-hardSlider.oninput=()=>{ brush.hard=+hardSlider.value; hardVal.textContent = brush.hard>=100?'∞':brush.hard; };
-const speedEl=document.getElementById('speed'), speedVal=document.getElementById('speedVal');
-speedEl.oninput=()=>{ speed=+speedEl.value; speedVal.textContent=speed+'×'; };
-const startBtn=document.getElementById('startBtn');
-startBtn.onclick=toggleBattle;
-document.getElementById('resetBtn').onclick=resetBattle;
-document.getElementById('clearBtn').onclick=clearField;
+$('teamRed').onclick=()=>setTeam('red');
+$('teamBlue').onclick=()=>setTeam('blue');
+$('removeBtn').onclick=()=>brushOn({kind:brush.kind==='remove'?'unit':'remove'});
+$('hardSlider').oninput=()=>{ brush.hard=+$('hardSlider').value; $('hardVal').textContent = brush.hard>=100?'∞':brush.hard; };
+$('speed').oninput=()=>{ speed=+$('speed').value; $('speedVal').textContent=speed+'×'; };
+startBtn.onclick=()=>mode==='over'?again():toggleBattle();
+$('resetBtn').onclick=resetBattle;
+$('againBtn').onclick=again; $('changeBtn').onclick=resetBattle; $('nextBtn').onclick=()=>loadLevel(LEVELS.indexOf(level)+1);
+function again(){ resetBattle(); toggleBattle(); }
+$('clearBtn').onclick=clearField;
 function clearField(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup'); }
-function leaveLevel(){ level=null; playerTeam=null; clearSel(levelGrid); }
-document.getElementById('randBtn').onclick=randomArmy;
+function leaveLevel(){ level=null; playerTeam=null; showBrush(); }
+$('randBtn').onclick=randomArmy;
 // p pieces of ground (bricks have a fifth number, how hard they are), w water, i items, u units, s strikes, m the map behind it all,
 // cu and cw the custom unit and weapon. Codes from before 2026-12 have only p, w, i, u and s.
 const SLOT='battle-sim-map';
@@ -566,8 +588,7 @@ function loadLevel(i){ const L=LEVELS[i]; level=L; playerTeam='red';
   const U=(x,sk,w,a)=>units.push(makeUnit(x,g(x),'blue',sk,w,a||'none'));
   const V=(x,v)=>units.push(makeVehicle(x, vehById(v).domain==='air'?0:g(x),'blue',v));
   L.place(g,U,V);
-  orders={red:'charge',blue:'charge'}; setTeam('red'); brush.kind='unit';
-  setMode('setup'); toast('🎯 '+L.name+' — '+L.brief);
+  orders={red:'charge',blue:'charge'}; brush.kind='unit'; setTeam('red'); setMode('setup');
 }
 function makeVehicle(x,baseY,team,vid){ const vt=vehById(vid); const air=vt.domain==='air';
   return { kind:'vehicle', vt, vid, domain:vt.domain, team, x, y: air?vt.alt:baseY, sx:x, sy: air?vt.alt:baseY,
@@ -589,9 +610,10 @@ function unitAt(x,y){ return units.find(u=>{ const cy=centerY(u);
   const hw=u.kind==='vehicle'?u.vt.w/2:u.size*1.3, hh=u.kind==='vehicle'?u.vt.h/2+6:u.size*2.2;
   return Math.abs(u.x-x)<hw && Math.abs(cy-y)<hh; }); }
 
-let dragging=false,lastPlace=null;
+let dragging=false,wiping=false,lastPlace=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
-cv.addEventListener('pointerdown',e=>{ if(mode!=='setup')return; const p=toWorld(e);
+cv.addEventListener('pointerdown',e=>{ if(steering()&&e.button===0){ const p=toWorld(e); mouse.x=p.x; mouse.y=p.y; keys.fire=true; } if(mode!=='setup')return; const p=toWorld(e);
+  if(brush.kind==='remove'&&e.button===0){ wiping=true; takeAway(p.x,p.y); return; }
   if(e.button===2){ if(brush.kind==='build'){ eraseAt(p.x,p.y); return; }
     takeAway(p.x,p.y); return; }
   if(brush.kind==='control'){ const u=unitAt(p.x,p.y); if(u && u.kind!=='vehicle' && !(level&&u.team!==playerTeam)){ if(controlled===u){ controlled=null; return; } controlled=u; toast('Controlling '+skinById(u.skin).name+' — WASD + aim + Space'); } return; }
@@ -610,10 +632,11 @@ cv.addEventListener('pointerdown',e=>{ if(mode!=='setup')return; const p=toWorld
     u.maxHp=skinById(u.skin).hp+armorById(u.armor).hp; u.hp=u.maxHp; flash(u.x,bodyCY(u),'#ffd166'); return; }
   dragging=true; lastPlace=p; spawnUnit(p.x,p.y); });
 addEventListener('pointermove',e=>{ if(mode!=='setup')return; const p=toWorld(e);
+  if(wiping){ takeAway(p.x,p.y); return; }
   if(buildDrag){ buildDrag.x1=p.x; buildDrag.y1=p.y; return; }
   if(!dragging)return;
   if(!lastPlace||(p.x-lastPlace.x)**2+(p.y-lastPlace.y)**2>34*34){ lastPlace=p; spawnUnit(p.x,p.y); } });
-addEventListener('pointerup',()=>{ dragging=false;
+for(const done of ['pointerup','pointercancel']) addEventListener(done,()=>{ dragging=wiping=false; keys.fire=false;
   if(buildDrag){ const r=normRect(buildDrag); if(r.w>6&&r.h>6){ if(brush.tool==='water') waters.push(r); else addBuild(r); } buildDrag=null; } });
 function toWorld(e){ const r=cv.getBoundingClientRect(); return { x:(e.clientX-r.left)*(W/r.width), y:(e.clientY-r.top)*(H/r.height) }; }
 function normRect(d){ return { x:Math.min(d.x0,d.x1), y:Math.min(d.y0,d.y1), w:Math.abs(d.x1-d.x0), h:Math.abs(d.y1-d.y0) }; }
@@ -631,8 +654,8 @@ function armEveryone(wid){ if(level&&mode!=='setup') return;
   const men=units.filter(u=>u.kind!=='vehicle'&&(!level||u.team===playerTeam)), before=men.map(u=>u.weapon); men.forEach(u=>u.weapon=wid);
   if(level&&level.limitType!=='units'&&levelUsed()>level.limit){ men.forEach((u,i)=>u.weapon=before[i]); toast('Over power budget!'); return; }
   toast('Armed '+men.length+' fighters with '+wepById(wid).name); }
-let toastT=0,toastMsg='';
-function toast(m){ toastMsg=m; toastT=1.6; }
+let toastEnd;
+function toast(m){ $('toast').textContent=m; $('toast').classList.add('on'); clearTimeout(toastEnd); toastEnd=setTimeout(()=>$('toast').classList.remove('on'),1900); }
 function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup');
   for(const team of ['red','blue']){ const x0= MAPS[mapIndex].armies?.[team==='red'?0:1] ?? (team==='red'?120:W-380);
     for(let i=0;i<8;i++){ const s=SKINS[(Math.random()*SKINS.length)|0], w=WEAPONS[(Math.random()*WEAPONS.length)|0], a=ARMORS[(Math.random()*ARMORS.length)|0];
@@ -643,15 +666,15 @@ function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash
 /* ===================== FLOW ===================== */
 let army = { red:0, blue:0 };   // how many went into this battle on each side
 let overAt = 0;
-function setMode(m){ mode=m; if(m==='over')overAt=performance.now(); if(m==='setup')window.Sushi?.show(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
-  startBtn.classList.toggle('battle',m==='battle');
-  document.getElementById('banner').style.display=m==='over'?'flex':'none';
-  document.getElementById('hint').style.display=m==='setup'?'block':'none'; }
+function setMode(m){ mode=m; if(m==='over')overAt=performance.now(); if(m==='setup')window.Sushi?.show(); showButtons();
+  $('banner').style.display=m==='over'?'flex':'none';
+  $('hint').style.display=m==='setup'?'block':'none'; }
+function showButtons(){ startBtn.textContent=mode==='over'?'Play again':mode==='setup'?'Start':paused?'Resume':'Pause'; startBtn.classList.toggle('battle',mode==='battle'); }
 function toggleBattle(){ if(mode==='setup'){
     if(!['red','blue'].every(t=>units.some(u=>u.team===t))) toast('Both teams need somebody');
     else if(level && levelUsed()>level.limit) toast(level.limitType==='units'?'Unit limit reached ('+level.limit+')':'Over power budget!');
     else startBattle(); }
-  else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
+  else if(mode==='battle'){ paused=!paused; showButtons(); }
   else if(mode==='over') resetBattle(); }
 function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); roster=units.slice();
   quiet=looked=0; nearest=Infinity; army={red:0,blue:0}; units.forEach(u=>army[u.team]++); document.activeElement?.blur(); for(const k in keys) keys[k]=false; setMode('battle'); window.Sushi?.play(); }
@@ -1031,15 +1054,15 @@ function updateBattle(dt){
     // the board: how many the winning side beat. In a level only your own win counts.
     const counts=(r>0)!==(b>0) && (!level || (playerTeam==='red'?r:b)>0);
     window.Sushi?.over(counts?{'largest-battle':r>0?army.blue:army.red}:{},{into:'#banner'});
-    const bt=document.getElementById('bTitle');
-    const why=document.getElementById('bWhy'); why.textContent = draw?'Nobody can reach anybody':'Press Reset to set up again';
-    if(draw){ bt.textContent='Draw'; bt.style.color='#fff'; }
-    else if(level){ const won = playerTeam==='red'? b===0 : r===0;
-      bt.textContent = won? '🎉 LEVEL CLEARED' : '💀 DEFEATED'; bt.style.color = won? '#3fb950' : '#f85149'; }
-    else if(r===0&&b===0){bt.textContent='Mutual Destruction';bt.style.color='#fff';}
-    else if(b===0){bt.textContent='🔴 Red Wins!';bt.style.color='var(--red)';}
-    else {bt.textContent='🔵 Blue Wins!';bt.style.color='var(--blue)';} }
+    const won = level ? playerTeam==='red'?b===0:r===0 : false, i=LEVELS.indexOf(level);
+    const [title,color,why] = draw ? ['Draw','#fff','Nobody can reach anybody']
+      : level ? won ? ['Level cleared!','#56d364','You beat '+army.blue] : ['Defeated','#ff8a80','Change your army and try again']
+      : r===0&&b===0 ? ['Nobody is left','#fff',''] : b===0 ? ['Red wins!','var(--red)','They beat '+army.blue] : ['Blue wins!','var(--blue)','They beat '+army.red];
+    $('bTitle').textContent=title; $('bTitle').style.color=color; $('bWhy').textContent=why;
+    if(won){ try{ localStorage.setItem('battle-sim-levels',JSON.stringify([...new Set([...wonBefore(),i])])); }catch{} showWon(); }
+    $('nextBtn').hidden=!(won&&LEVELS[i+1]); $('nextBtn').className='main'; $('againBtn').className=level?'':'main'; $('changeBtn').className=level&&!won?'main':''; }
 }
+function showWon(){ const won=wonBefore(); for(const el of levelGrid.children) if(won.includes(+el.dataset.id)&&el.dataset.id&&!el.querySelector('.won')){ const t=document.createElement('span'); t.className='st won'; t.textContent='Cleared'; el.querySelector('.nm').append(t); } }
 
 /* ===================== RENDER ===================== */
 // map each weapon id to a drawing silhouette
@@ -1407,14 +1430,38 @@ function drawBall(u){
     ctx.fillStyle=u.hp/u.maxHp>0.5?'#3fb950':(u.hp/u.maxHp>0.25?'#d29922':'#f85149'); ctx.fillRect(bx,by,bw*Math.max(0,u.hp/u.maxHp),3); }
 }
 
+function drawWater(wr){ const tt=performance.now()/400;
+  ctx.fillStyle='rgba(54,126,196,0.38)'; ctx.fillRect(wr.x,wr.y,wr.w,wr.h);
+  ctx.fillStyle='rgba(150,205,255,0.55)'; for(let x=wr.x;x<wr.x+wr.w;x+=10) ctx.fillRect(x, wr.y+Math.sin(tt+x*0.05)*1.5, Math.min(6,wr.x+wr.w-x), 2.5); }
+function drawItem(it){
+    if(it.type==='barbwire'){ ctx.strokeStyle='#9aa3ad'; ctx.lineWidth=2;
+      ctx.beginPath(); ctx.moveTo(it.x-22,it.y); ctx.lineTo(it.x-22,it.y-16); ctx.moveTo(it.x+22,it.y); ctx.lineTo(it.x+22,it.y-16); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(it.x-22,it.y-13); ctx.lineTo(it.x+22,it.y-3); ctx.moveTo(it.x-22,it.y-3); ctx.lineTo(it.x+22,it.y-13); ctx.stroke();
+      ctx.fillStyle='#cdd3da'; for(const bx of [-14,0,14]){ ctx.beginPath(); ctx.arc(it.x+bx,it.y-8,1.8,0,7); ctx.fill(); } }
+    else if(it.type==='mine'){ ctx.fillStyle=it.armed?'#3a3f47':'#2a2d33'; ctx.beginPath(); ctx.arc(it.x,it.y-3,8,Math.PI,0); ctx.fill();
+      ctx.strokeStyle='#555'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(it.x,it.y-11); ctx.lineTo(it.x,it.y-17); ctx.stroke();
+      if(it.armed){ const bl=Math.sin(performance.now()/200)>0; ctx.fillStyle=bl?'#ff3030':'#5a0000'; ctx.beginPath(); ctx.arc(it.x,it.y-18,2.2,0,7); ctx.fill(); } } }
+function drawShell(color,big){ ctx.fillStyle=color; ctx.fillRect(-3*big,-9*big,6*big,18*big);      // nose up
+  ctx.beginPath(); ctx.moveTo(-3*big,-9*big); ctx.lineTo(0,-15*big); ctx.lineTo(3*big,-9*big); ctx.closePath(); ctx.fill();
+  ctx.fillStyle='#3a3a3a'; ctx.beginPath(); ctx.moveTo(-3*big,9*big); ctx.lineTo(-6*big,13*big); ctx.lineTo(-3*big,13*big); ctx.moveTo(3*big,9*big); ctx.lineTo(6*big,13*big); ctx.lineTo(3*big,13*big); ctx.fill(); }
+
+// the field is always W × H; how many real pixels that is depends on the window and the screen
+let px=1, around='';
+const upright=matchMedia('(max-width:700px) and (orientation:portrait)');
+function fit(){ const r=$('stage').getBoundingClientRect(), w=Math.max(160,upright.matches?r.width:Math.min(r.width,r.height*W/H));
+  cv.style.width=w+'px'; cv.style.height=w*H/W+'px'; px=Math.max(0.5,Math.min(2.5,w/W*(window.devicePixelRatio||1)));
+  if(cv.width!==Math.round(W*px)){ cv.width=Math.round(W*px); cv.height=Math.round(H*px); render(); } }
+
 function render(){
+  ctx.setTransform(px,0,0,px,0,0);
   // sky (per-map tint)
-  const sky=(MAPS[mapIndex]&&MAPS[mapIndex].sky)||['#10141d','#0a0d14'];
+  const sky=MAPS[mapIndex].sky||['#1b2740','#33435f'], floor=plats.some(p=>p.x<=0&&p.x+p.w>=W&&p.y+p.h>=H)?WALL_C:sky[1];
+  if(around!==(around=sky[0]+floor)) $('stage').style.background=`linear-gradient(${sky[0]} 50%,${floor} 50%)`;
   const g=ctx.createLinearGradient(0,0,0,H); g.addColorStop(0,sky[0]); g.addColorStop(1,sky[1]);
   ctx.fillStyle=g; ctx.fillRect(0,0,W,H);
   // setup side tint
-  if(mode==='setup'){ ctx.fillStyle='rgba(255,80,80,.05)'; ctx.fillRect(0,0,W/2,H);
-    ctx.fillStyle='rgba(77,166,255,.05)'; ctx.fillRect(W/2,0,W/2,H); }
+  if(mode==='setup'){ for(const [x,c] of [[0,'255,80,80'],[W/2,'77,166,255']]){ const t=ctx.createLinearGradient(0,60,0,H); t.addColorStop(0,`rgba(${c},0)`); t.addColorStop(1,`rgba(${c},.14)`);
+    ctx.fillStyle=t; ctx.fillRect(x,0,W/2,H); } }
   // platforms (bricks = individual blocks; others crack when damaged)
   for(const p of plats){
     if(p.brick){ ctx.save(); if(p.rot){ ctx.translate(p.x+p.w/2,p.y+p.h/2); ctx.rotate(p.rot); ctx.translate(-(p.x+p.w/2),-(p.y+p.h/2)); }
@@ -1432,24 +1479,15 @@ function render(){
   // map decorations
   if(MAPS[mapIndex] && MAPS[mapIndex].decor) MAPS[mapIndex].decor();
   // water (walk-through slow zones)
-  for(const wr of waters){ const tt=performance.now()/400;
-    ctx.fillStyle='rgba(54,126,196,0.38)'; ctx.fillRect(wr.x,wr.y,wr.w,wr.h);
-    ctx.fillStyle='rgba(150,205,255,0.55)'; for(let x=wr.x;x<wr.x+wr.w;x+=10) ctx.fillRect(x, wr.y+Math.sin(tt+x*0.05)*1.5, 6, 2.5); }
+  waters.forEach(drawWater);
   // placed map items (barbwire / mines)
-  for(const it of mapItems){
-    if(it.type==='barbwire'){ ctx.strokeStyle='#9aa3ad'; ctx.lineWidth=2;
-      ctx.beginPath(); ctx.moveTo(it.x-22,it.y); ctx.lineTo(it.x-22,it.y-16); ctx.moveTo(it.x+22,it.y); ctx.lineTo(it.x+22,it.y-16); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(it.x-22,it.y-13); ctx.lineTo(it.x+22,it.y-3); ctx.moveTo(it.x-22,it.y-3); ctx.lineTo(it.x+22,it.y-13); ctx.stroke();
-      ctx.fillStyle='#cdd3da'; for(const bx of [-14,0,14]){ ctx.beginPath(); ctx.arc(it.x+bx,it.y-8,1.8,0,7); ctx.fill(); } }
-    else if(it.type==='mine'){ ctx.fillStyle=it.armed?'#3a3f47':'#2a2d33'; ctx.beginPath(); ctx.arc(it.x,it.y-3,8,Math.PI,0); ctx.fill();
-      ctx.strokeStyle='#555'; ctx.lineWidth=2; ctx.beginPath(); ctx.moveTo(it.x,it.y-11); ctx.lineTo(it.x,it.y-17); ctx.stroke();
-      if(it.armed){ const bl=Math.sin(performance.now()/200)>0; ctx.fillStyle=bl?'#ff3030':'#5a0000'; ctx.beginPath(); ctx.arc(it.x,it.y-18,2.2,0,7); ctx.fill(); } } }
+  mapItems.forEach(drawItem);
   // strike target markers (reticle + countdown)
   for(const m of strikes){ if(m.fired)continue; const col=m.team==='red'?'#ff5050':'#4da6ff', my=GY-8, k=m.t/m.max;
     ctx.strokeStyle=col; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(m.x,my,16,0,7); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(m.x-22,my); ctx.lineTo(m.x+22,my); ctx.moveTo(m.x,my-22); ctx.lineTo(m.x,my-(GY-my)-30); ctx.stroke();
     ctx.strokeStyle='#ffd166'; ctx.lineWidth=3; ctx.beginPath(); ctx.arc(m.x,my,16,-Math.PI/2,-Math.PI/2+(1-k)*2*Math.PI); ctx.stroke();
-    ctx.font='13px Segoe UI'; ctx.fillStyle=col; ctx.textAlign='center'; ctx.fillText(strikeById(m.sid).em, m.x, my-22); ctx.textAlign='left'; }
+    const st=strikeById(m.sid); ctx.save(); ctx.translate(m.x,my-52); if(st.kind==='ground') ctx.rotate(m.team==='red'?Math.PI/2:-Math.PI/2); else ctx.scale(1,-1); drawShell(st.color,st.nuke?1.5:1); ctx.restore(); }
   // ground hazards (fire pools / gas clouds)
   for(const h of hazards){
     if(h.det){ ctx.fillStyle='#caa84a'; ctx.fillRect(h.x-7,h.y-10,14,10); ctx.strokeStyle='#7a6020'; ctx.lineWidth=1.5; ctx.strokeRect(h.x-7,h.y-10,14,10);
@@ -1470,9 +1508,7 @@ function render(){
   // projectiles
   for(const p of projs){ ctx.strokeStyle=p.color; ctx.fillStyle=p.color;
     if(p.strike){ ctx.save(); ctx.translate(p.x,p.y); ctx.rotate(Math.atan2(p.vy,p.vx)+Math.PI/2);
-      const big=p.nuke?1.8:1; ctx.fillStyle=p.color; ctx.fillRect(-3*big,-9*big,6*big,18*big);
-      ctx.beginPath(); ctx.moveTo(-3*big,-9*big); ctx.lineTo(0,-15*big); ctx.lineTo(3*big,-9*big); ctx.closePath(); ctx.fill();
-      ctx.fillStyle='#3a3a3a'; ctx.beginPath(); ctx.moveTo(-3*big,9*big); ctx.lineTo(-6*big,13*big); ctx.lineTo(-3*big,13*big); ctx.moveTo(3*big,9*big); ctx.lineTo(6*big,13*big); ctx.lineTo(3*big,13*big); ctx.fill(); ctx.restore(); }
+      drawShell(p.color,p.nuke?1.8:1); ctx.restore(); }
     else if(p.aoe){ ctx.beginPath(); ctx.arc(p.x,p.y,4,0,7); ctx.fill(); }
     else { ctx.lineWidth=p.pierce?3:2; const m=Math.hypot(p.vx,p.vy)||1, l=p.pierce?16:9;
       ctx.beginPath(); ctx.moveTo(p.x,p.y); ctx.lineTo(p.x-p.vx/m*l,p.y-p.vy/m*l); ctx.stroke(); } }
@@ -1492,11 +1528,9 @@ function render(){
       grd.addColorStop(0,'#fff'); grd.addColorStop(0.4,f.color); grd.addColorStop(1,'rgba(255,140,0,0)'); ctx.fillStyle=grd;
       ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(len,0); ctx.lineTo(0,5); ctx.closePath(); ctx.fill();                          // hot cone
       ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,3.5*k+1.5,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.restore(); } }
-  // level budget HUD
-  if(level){ const used=levelUsed(), over = used>level.limit;
-    ctx.font='bold 18px Segoe UI'; ctx.textAlign='center'; ctx.fillStyle=over?'#f85149':'#ffd166';
-    ctx.fillText(level.name+'  ·  '+(level.limitType==='units'?('Units '+used+'/'+level.limit):('⚡ '+used+'/'+level.limit))+'  ·  '+level.brief, W/2, 92);
-    ctx.textAlign='left'; }
+  if(level){ const used=levelUsed(), byHead=level.limitType==='units';
+    say($('goal'),level.name+'  ·  '+(byHead?'Units ':'Power ')+used+'/'+level.limit+'  ·  '+level.brief); $('goal').classList.toggle('over',used>level.limit); }
+  else say($('goal'),'');
   // build drag preview
   if(buildDrag){ const r=normRect(buildDrag); const water=brush.tool==='water';
     ctx.fillStyle=water?'rgba(54,126,196,0.3)':'rgba(120,140,90,0.35)'; ctx.fillRect(r.x,r.y,r.w,r.h);
@@ -1507,10 +1541,7 @@ function render(){
     if(mode==='battle'){ ctx.strokeStyle='#ffd166aa'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(mouse.x,mouse.y,9,0,7); ctx.moveTo(mouse.x-14,mouse.y); ctx.lineTo(mouse.x-4,mouse.y); ctx.moveTo(mouse.x+4,mouse.y); ctx.lineTo(mouse.x+14,mouse.y); ctx.moveTo(mouse.x,mouse.y-14); ctx.lineTo(mouse.x,mouse.y-4); ctx.moveTo(mouse.x,mouse.y+4); ctx.lineTo(mouse.x,mouse.y+14); ctx.stroke(); } }
   // counts + army power
   const rA=units.filter(u=>u.alive&&u.team==='red'), bA=units.filter(u=>u.alive&&u.team==='blue');
-  document.getElementById('cRed').textContent  = rA.length+' · ⚡'+rA.reduce((s,u)=>s+unitPower(u),0);
-  document.getElementById('cBlue').textContent = bA.length+' · ⚡'+bA.reduce((s,u)=>s+unitPower(u),0);
-  if(toastT>0){ ctx.globalAlpha=Math.min(1,toastT); ctx.fillStyle='#ffd166'; ctx.font='bold 20px Segoe UI';
-    ctx.textAlign='center'; ctx.fillText(toastMsg,W/2,60); ctx.globalAlpha=1; ctx.textAlign='left'; }
+  for(const [id,men] of [['cRed',rA],['cBlue',bA]]) say($(id),men.length+' · Power '+men.reduce((s,u)=>s+unitPower(u),0));
   if(screenFlash>0){ ctx.globalAlpha=Math.min(0.85,screenFlash); ctx.fillStyle='#fff'; ctx.fillRect(0,0,W,H); ctx.globalAlpha=1; }   // nuke flash
 }
 
@@ -1518,12 +1549,11 @@ function render(){
 // Always steps of the same length: friction counts per step, so other steps make everybody faster or slower.
 const STEP=1/120; let last=performance.now(), behind=0;
 function loop(now){ const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;
-  if(toastT>0)toastT-=dt;
   if(mode==='battle'&&!paused || mode==='over'&&!standOff){ behind+=dt*speed; const from=performance.now();
     while(behind>=STEP){ updateBattle(STEP); behind-=STEP; if(performance.now()-from>25) behind=0; } }   // too many fighters: slower, not stuck
   render(); requestAnimationFrame(loop);
 }
-setMode('setup'); randomArmy(); requestAnimationFrame(loop);
+buildPanel(); showWon(); setMode('setup'); randomArmy(); new ResizeObserver(fit).observe($('stage')); fit(); requestAnimationFrame(loop);
 </script>
 </body>
 </html>
