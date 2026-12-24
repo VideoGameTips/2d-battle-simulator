@@ -61,6 +61,8 @@
   #box textarea { width:100%; resize:none; background:#0d1117; color:var(--txt); border:1px solid var(--line); border-radius:7px; padding:8px; font:13px ui-monospace,monospace; word-break:break-all; }
   #boxRow { display:flex; flex-wrap:wrap; gap:8px; } #boxRow button { flex:1; min-width:96px; min-height:44px; border:0; border-radius:8px; background:#30394a; font-weight:700; } #boxRow button:first-child { background:#1f6feb; color:#fff; }
   @media (max-height:800px) and (min-width:701px) { #top { padding-top:9px; gap:7px; } #now { min-height:56px; } }
+  /* a phone on its side: keep Start on the screen */
+  @media (max-height:500px) { #top h1,#now,#controls .slide { display:none; } #top { padding-top:6px; gap:4px; } #top .teamrow button { min-height:38px; } #tabs button { min-height:30px; } .scroll { margin-top:4px; padding:8px 12px; } #controls { padding:6px 12px; gap:6px; } #controls #startBtn { min-height:40px; } #counts { bottom:4px; font-size:14px; padding:2px 14px; } #banner { gap:6px; } #banner h2 { font-size:30px; } }
   /* a phone held upright: the field on top, everything to choose from below it */
   @media (max-width:700px) and (orientation:portrait) {
     body { flex-direction:column; }
@@ -434,7 +436,7 @@ function buildPanel(){
   chip('playerGrid','control','Be one of the fighters',['Click one of them, then Start.','WASD to walk, mouse to aim, click or Space to attack.'],null,()=>brushOn({kind:'control'}));
   LEVELS.forEach((L,i)=>chip('levelGrid',String(i),L.name,[L.brief,L.limitType==='units'?L.limit+' units at most':'Power '+L.limit+' at most'],null,()=>loadLevel(i)).classList.remove('word'));
   chip('levelGrid','','Free play',['No level, everything allowed'],null,()=>{ leaveLevel(); toast('Free play'); }).classList.remove('word');
-  // the two you make yourself: the sliders change them, also the ones on the field
+  // the two you make yourself, with the sliders
   const CU=skinById('custom'), CW=wepById('customw');
   customUnit=()=>{ CU.hp=+cuHP.value; cuHPv.textContent=CU.hp; CU.speed=+(+cuSPD.value).toFixed(1); cuSPDv.textContent=CU.speed;
     CU.size=+cuSZ.value; cuSZv.textContent=CU.size; CU.color=cuCOL.value; const el=chipOf(skinGrid,'custom'); chipStats(el,skinStats(CU)); redraw(el,drawMan('custom','fists','none','red',false)); showBrush(); };
@@ -824,7 +826,7 @@ function vehicleFire(u,vt,tx,ty){
 
 function updateVehicle(u,dt){
   const vt=u.vt;
-  if(!u.alive){ u.deadT+=dt;
+  if(!u.alive){ u.deadT+=dt; if(u.hit>0)u.hit-=dt*5;
     if(u.crashFall){ u.vy+=GRAV*dt; u.x+=u.vx*dt; u.y+=u.vy*dt; u.ragA+=(u.ragV||0)*dt;
       if(u.y>=GY-vt.h/2){ u.y=GY-vt.h/2; u.vy=0; u.vx*=0.7; u.crashFall=false; if(Math.abs(u.vy)<5)u.ragV*=0.5; } }
     return; }
@@ -908,7 +910,7 @@ function wallAhead(u){ const ax=u.x+u.face*(u.size+6), wt=wallTopAt(ax,u.y); if(
   return all.y<wt.y-1 ? {...all,tall:true} : {...wt,tall:u.y-wt.y>u.size*4}; }
 function tryClimb(u){ if(!(u.onGround&&u.moving)) return; const wt=wallAhead(u); if(!wt) return;
   const h=u.y-wt.y;
-  if(h>6 && !wt.tall){ u.vy=-Math.sqrt(2*GRAV*(h+14)); u.leap=u.face*80; }                              // short step → hop
+  if(h>6 && !wt.tall){ u.vy=-Math.sqrt(2*GRAV*(h+14)); if(u.vx*u.face>0) u.leap=u.face*80; }                              // short step → hop
   else if(wt.tall){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } }
 // Cannot reach the enemy and got nowhere for two seconds (he is right above, or a floor is in between): walk around for a while.
 function lostWay(u,t,dt,reaches){ if(reaches){ u.detourT=0; u.markT=2; u.markX=u.x; u.markY=u.y; return false; }
@@ -962,7 +964,7 @@ function stuck(dt){ quiet+=dt; looked+=dt;
 function updateBattle(dt){
   for(const u of units){
     if(u.kind==='vehicle'){ updateVehicle(u,dt); continue; }
-    if(!u.alive){ physics(u,dt); u.deadT+=dt; u.ragA += (u.ragTarget-u.ragA)*Math.min(1,dt*7); continue; }  // crumple to ground
+    if(!u.alive){ physics(u,dt); u.deadT+=dt; if(u.hit>0)u.hit-=dt*5; u.ragA += (u.ragTarget-u.ragA)*Math.min(1,dt*7); continue; }  // crumple to ground
     if(u===controlled){ playerControl(u,dt); continue; }
     u.cd-=dt*1000; if(u.swing>0)u.swing-=dt*5; if(u.hit>0)u.hit-=dt*5; if(u.flash>0)u.flash-=dt; if(u.recoil>0)u.recoil-=dt*9;
     u.leanV += (-u.lean*55 - u.leanV*7)*dt; u.lean += u.leanV*dt; if(u.lean>1)u.lean=1; else if(u.lean<-1)u.lean=-1;  // semi-ragdoll spring
