@@ -353,7 +353,6 @@ let plats = MAPS[0].build();
 let controlled = null; const keys = {}; const mouse = { x:640, y:360 };   // player-controlled soldier
 let orders = { red:'charge', blue:'charge' };   // per-team army command
 let platsSave = null;                            // snapshot to restore destroyed builds on Reset
-let fallBricks = [], needSupport = false, supportT = 0;   // bricks that lost support and are tumbling down
 let units = [], projs = [], fx = [], hazards = [], strikes = [], screenFlash = 0;
 let waters = [], mapItems = [], buildDrag = null;   // custom-built terrain / hazards
 let brush = { team:'red', kind:'unit', skin:'soldier', weapon:'rifle', armor:'none', vehicle:'tank', strike:'missile', tool:'ground', hard:60 };
@@ -458,7 +457,7 @@ speedEl.oninput=()=>{ speed=+speedEl.value; speedVal.textContent=speed+'×'; };
 const startBtn=document.getElementById('startBtn');
 startBtn.onclick=toggleBattle;
 document.getElementById('resetBtn').onclick=resetBattle;
-document.getElementById('clearBtn').onclick=()=>{ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;fallBricks=[]; setMode('setup'); };
+document.getElementById('clearBtn').onclick=()=>{ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup'); };
 document.getElementById('randBtn').onclick=randomArmy;
 function saveMap(){ const R=r=>[Math.round(r.x),Math.round(r.y),Math.round(r.w),Math.round(r.h)];
   const data={ p:plats.map(R), w:waters.map(R),
@@ -487,7 +486,7 @@ addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
     else toggleBattle();
     return; }
   keys[k]=true;
-  if(k==='r')resetBattle(); else if(k==='c'){units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;fallBricks=[];setMode('setup');} });
+  if(k==='r')resetBattle(); else if(k==='c'){units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup');} });
 addEventListener('keyup',e=>{ if(e.code==='Space'){keys[' ']=false;return;} keys[e.key.toLowerCase()]=false; });
 cv.addEventListener('pointermove',e=>{ const p=toWorld(e); mouse.x=p.x; mouse.y=p.y; });
 
@@ -594,7 +593,7 @@ function eraseAt(x,y){
 function armEveryone(wid){ units.forEach(u=>u.weapon=wid); toast('Armed '+units.length+' fighters with '+wepById(wid).name); }
 let toastT=0,toastMsg='';
 function toast(m){ toastMsg=m; toastT=1.6; }
-function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;fallBricks=[]; setMode('setup');
+function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup');
   for(const team of ['red','blue']){ const x0= team==='red'?120:W-380;
     for(let i=0;i<8;i++){ const s=SKINS[(Math.random()*SKINS.length)|0], w=WEAPONS[(Math.random()*WEAPONS.length)|0], a=ARMORS[(Math.random()*ARMORS.length)|0];
       const x=x0+Math.random()*260; let top=surfaceUnder(x,0); if(top===null)top=GY;
@@ -610,10 +609,10 @@ function setMode(m){ mode=m; if(m==='setup')window.Sushi?.show(); startBtn.textC
 function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
-function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); fallBricks=[]; needSupport=true; platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;});
+function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;});
   army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); window.Sushi?.play(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
-  fallBricks=[]; if(platsSave) plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax}));   // rebuild destroyed structures
+  if(platsSave) plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax}));   // rebuild destroyed structures
   units.forEach(u=>{
   u.x=u.sx;u.y=u.sy;u.vx=0;u.vy=0;u.onGround=false;u.alive=true;u.cd=0;u.target=null;
   u.slow=0;u.hit=0;u.flash=0;u.deadT=0;u.ragA=0;u.ragV=0;u.face=u.team==='red'?1:-1;
@@ -661,17 +660,6 @@ function addBuild(r){ const hard=brush.hard, hm=hardnessHits(hard);   // build a
   for(let bx=r.x; bx<r.x+r.w-1; bx+=bs){ const bw=Math.min(bs,r.x+r.w-bx);
     for(let by=r.y; by<r.y+r.h-1; by+=bs){ const bh=Math.min(bs,r.y+r.h-by);
       plats.push({x:bx,y:by,w:bw,h:bh, brick:true, hard, hmax:hm, hits:hm}); } } }
-// structural integrity: bricks not connected (through neighbours) to the ground break loose and fall
-function checkSupport(){ const bricks=plats.filter(p=>p.brick); if(!bricks.length) return;
-  const touch=(a,b)=> a.x < b.x+b.w+3 && a.x+a.w > b.x-3 && a.y < b.y+b.h+3 && a.y+a.h > b.y-3;
-  const grounded=b=>{ if(b.y+b.h>=GY-3) return true;
-    for(const q of plats){ if(q.brick) continue; if(b.y+b.h>=q.y-3 && b.y+b.h<=q.y+8 && b.x<q.x+q.w && b.x+b.w>q.x) return true; } return false; };
-  const sup=new Set(), q=[];
-  for(const b of bricks) if(grounded(b)){ sup.add(b); q.push(b); }
-  while(q.length){ const b=q.pop(); for(const o of bricks){ if(!sup.has(o) && touch(b,o)){ sup.add(o); q.push(o); } } }
-  for(let i=plats.length-1;i>=0;i--){ const p=plats[i]; if(p.brick && !sup.has(p)){ plats.splice(i,1);
-    fallBricks.push({x:p.x,y:p.y,w:p.w,h:p.h,vx:(Math.random()-0.5)*50,vy:Math.random()*30,rot:0,vr:(Math.random()-0.5)*5,t:3.2}); } }
-}
 // per-brick physics: gravity + launch velocity + spin. Airborne bricks ("loose") fly as debris
 // and aren't solid; they settle into rubble (stacking) when they come to rest.
 function brickGravity(dt){ const bricks=plats.filter(p=>p.brick); if(!bricks.length) return;
@@ -696,9 +684,7 @@ function hitPlat(p,dmg,impacts){
   if(p.y>=GY-2) return; if(p.hp===undefined) p.hp=platHP(p);
   p.hp-=dmg; if(p.hp<=0) collapsePlat(p); }
 function collapsePlat(p){ const i=plats.indexOf(p); if(i<0) return; plats.splice(i,1);
-  if(p.brick) needSupport=true;                         // a brick fell → re-check what's still held up
-
-  const n=Math.min(20, Math.max(4, Math.round(p.w*p.h/700)));
+   const n=Math.min(20, Math.max(4, Math.round(p.w*p.h/700)));
   for(let k=0;k<n;k++) fx.push({type:'debris', x:p.x+Math.random()*p.w, y:p.y+Math.random()*p.h,
     vx:(Math.random()-0.5)*150, vy:-Math.random()*160-20, t:0.9+Math.random()*0.7, max:1.6, sz:3+Math.random()*5 });
   fx.push({type:'boom', x:p.x+p.w/2, y:p.y+p.h/2, r:Math.min(80,Math.max(p.w,p.h)*0.6), t:0.3, max:0.3});
@@ -958,10 +944,6 @@ function updateBattle(dt){
   for(const m of strikes){ if(m.fired)continue; m.t-=dt; if(m.t<=0){ launchStrike(m); m.fired=true; } }
   if(screenFlash>0) screenFlash-=dt*1.6;
   brickGravity(dt);   // every brick is pulled down and stacks on whatever's beneath it
-  for(const fb of fallBricks){ fb.t-=dt; fb.vy+=GRAV*dt; fb.x+=fb.vx*dt; fb.y+=fb.vy*dt; fb.rot+=fb.vr*dt;
-    if(fb.y+fb.h>=GY){ fb.y=GY-fb.h; fb.vy*=-0.18; fb.vx*=0.7; fb.vr*=0.6; if(Math.abs(fb.vy)<8)fb.vr=0; }
-    if(fb.vy>240){ for(const e of units){ if(!e.alive)continue; if(Math.abs(e.x-(fb.x+fb.w/2))<e.size+fb.w/2 && Math.abs(centerY(e)-(fb.y+fb.h/2))<e.size+fb.h*0.5){ damage(e,6); fb.vy*=0.4; break; } } } }
-  fallBricks=fallBricks.filter(fb=>fb.t>0);
   // placed map items: barbwire (slow + light DoT) and mines (step-trigger blast, neutral)
   for(const it of mapItems){
     if(it.type==='barbwire'){ for(const e of units){ if(!e.alive)continue; if(Math.abs(e.x-it.x)<26 && Math.abs(e.y-it.y)<22){ e.slow=Math.max(e.slow,1.0); damage(e,9*dt,undefined,undefined,undefined,true); } } }
@@ -1371,10 +1353,6 @@ function render(){
       ctx.beginPath(); ctx.moveTo(p.x+p.w*0.3,p.y); ctx.lineTo(p.x+p.w*0.42,p.y+p.h);
       ctx.moveTo(p.x+p.w*0.68,p.y); ctx.lineTo(p.x+p.w*0.58,p.y+p.h);
       if(dmgRatio>0.5){ ctx.moveTo(p.x+p.w*0.5,p.y); ctx.lineTo(p.x+p.w*0.5,p.y+p.h); } ctx.stroke(); } } }
-  // tumbling bricks
-  for(const fb of fallBricks){ ctx.save(); ctx.globalAlpha=Math.min(1,fb.t); ctx.translate(fb.x+fb.w/2,fb.y+fb.h/2); ctx.rotate(fb.rot);
-    ctx.fillStyle=WALL_C; ctx.fillRect(-fb.w/2,-fb.h/2,fb.w,fb.h); ctx.fillStyle=WALL_E; ctx.fillRect(-fb.w/2,-fb.h/2,fb.w,3);
-    ctx.strokeStyle='#1b2230'; ctx.lineWidth=1; ctx.strokeRect(-fb.w/2,-fb.h/2,fb.w,fb.h); ctx.restore(); ctx.globalAlpha=1; }
   // map decorations
   if(MAPS[mapIndex] && MAPS[mapIndex].decor) MAPS[mapIndex].decor();
   // water (walk-through slow zones)
