@@ -213,7 +213,7 @@ const ARMORS = [
   { id:'heavy',    name:'Heavy Plate',     em:'⛓️', dr:0.45, hp:110, spd:0.85, color:'#5a6470' },
   { id:'jugg',     name:'Juggernaut',      em:'🦾', dr:0.6,  hp:220, spd:0.7,  color:'#6a6f7a' },
 ];
-const armorById = id => ARMORS.find(a=>a.id===id) || ARMORS[0];
+const ARMOR_OF = new Map(ARMORS.map(a=>[a.id,a])), armorById = id => ARMOR_OF.get(id) || ARMORS[0];
 
 /* ===================== COMBAT VEHICLES ===================== */
 // domain: ground | air. proj: shell|bullet|arc|bomb|rocket. alt = flight height (smaller = higher).
@@ -358,8 +358,8 @@ let units = [], projs = [], fx = [], hazards = [], strikes = [], screenFlash = 0
 let waters = [], mapItems = [], buildDrag = null;   // custom-built terrain / hazards
 let brush = { team:'red', kind:'unit', skin:'soldier', weapon:'rifle', armor:'none', vehicle:'tank', strike:'missile', tool:'ground', hard:60 };
 let mode = 'setup', paused = false, speed = 1, mapIndex = 0, bodyStyle = 'stickman';
-const skinById = id => SKINS.find(s=>s.id===id);
-const wepById  = id => WEAPONS.find(w=>w.id===id);
+const byId = list => { const m=new Map(list.map(x=>[x.id,x])); return id=>m.get(id); };   // asked many times a step
+const skinById = byId(SKINS), wepById = byId(WEAPONS);
 
 /* ===================== UI ===================== */
 function clearSel(grid){ [...grid.children].forEach(c=>c.classList.remove('sel')); }
@@ -1463,10 +1463,12 @@ function render(){
 }
 
 /* ===================== LOOP ===================== */
-let last=performance.now();
-function loop(now){ let dt=(now-last)/1000; last=now; if(dt>0.05)dt=0.05;
+// Always steps of the same length: friction counts per step, so other steps make everybody faster or slower.
+const STEP=1/120; let last=performance.now(), behind=0;
+function loop(now){ const dt=Math.max(0,Math.min(0.05,(now-last)/1000)); last=now;
   if(toastT>0)toastT-=dt;
-  if(mode==='battle'&&!paused){ let acc=dt*speed; while(acc>0){ const st=Math.min(acc,0.0166); updateBattle(st); acc-=st; } }
+  if(mode==='battle'&&!paused){ behind+=dt*speed; const from=performance.now();
+    while(behind>=STEP&&mode==='battle'){ updateBattle(STEP); behind-=STEP; if(performance.now()-from>25) behind=0; } }   // too many fighters: slower, not stuck
   render(); requestAnimationFrame(loop);
 }
 setMode('setup'); randomArmy(); requestAnimationFrame(loop);
