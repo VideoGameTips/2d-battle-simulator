@@ -100,7 +100,7 @@
     <canvas id="cv" width="1280" height="720"></canvas>
     <div id="hint"><span>Click to place a fighter • drag to place many</span><span class="mouse"> • right-click to delete</span></div>
     <div id="counts"><span style="color:var(--red)" id="cRed">0</span><span style="color:var(--dim)">vs</span><span style="color:var(--blue)" id="cBlue">0</span></div>
-    <div id="banner"><h2 id="bTitle"></h2><p>Press Reset to set up again</p></div>
+    <div id="banner"><h2 id="bTitle"></h2><p id="bWhy">Press Reset to set up again</p></div>
   </div>
 
 <script>
@@ -290,7 +290,7 @@ const MAPS = [
   { name:'The Pit',    build:()=>[rect(0,GY,510,H-GY), rect(770,GY,510,H-GY)] },               // deadly gap 510–770
   { name:'Twin Towers',build:()=>[FULL, rect(150,430,150,GY-430), rect(980,430,150,GY-430), rect(560,330,160,18)] },
   { name:'Staircase',  build:()=>[FULL, rect(300,580,170,18), rect(470,520,170,18), rect(640,460,170,18), rect(810,400,170,18)] },
-  { name:'Sky Bridge', build:()=>[rect(0,GY,250,H-GY), rect(1030,GY,250,H-GY), rect(360,380,560,20)] }, // fall off the bridge!
+  { name:'Sky Bridge', armies:[370,660], build:()=>[rect(0,GY,250,H-GY), rect(1030,GY,250,H-GY), rect(360,380,560,20)] }, // fall off the bridge!
   { name:'Hill', sky:['#16242c','#0b1116'],
     build:()=>{ const a=[FULL]; const ws=[560,420,280,150]; let y=GY; ws.forEach(w=>{ y-=46; a.push(rect(W/2-w/2,y,w,52)); }); return a; },
     decor:()=>{ [[W/2-150,GY-46],[W/2+140,GY-92],[W/2,GY-184]].forEach(([x,y])=>{ ctx.fillStyle='#4a3420'; ctx.fillRect(x-4,y-24,8,24);
@@ -525,7 +525,7 @@ function makeUnit(x,feetY,team,skinId,weaponId,armorId='none'){
     hp, maxHp:hp, size:s.size, speed:s.speed,
     cd:0, target:null, retarget:0, alive:true, slow:0,
     swing:0, hit:0, flash:0, recoil:0, aim:undefined, moving:false, walk:0,
-    climbing:false, climbWall:null, lean:0, leanV:0, hipKick:0, hipKickV:0, lock:null, deadT:0, ragA:0, ragV:0, ragTarget:0 };
+    climbing:false, leap:0, detourT:0, markT:2, lean:0, leanV:0, hipKick:0, hipKickV:0, lock:null, deadT:0, ragA:0, ragV:0, ragTarget:0 };
 }
 const brushPower = () => unitPower(brush.kind==='vehicle' ? {kind:'vehicle', vt:vehById(brush.vehicle)} : brush);
 const strikePower = id => { const s=strikeById(id); return Math.round(s.dmg*(s.carpet?6:1)*1.5 + s.aoe*0.6); };   // counted like a vehicle's gun
@@ -617,7 +617,7 @@ function armEveryone(wid){ if(level&&mode!=='setup') return;
 let toastT=0,toastMsg='';
 function toast(m){ toastMsg=m; toastT=1.6; }
 function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup');
-  for(const team of ['red','blue']){ const x0= team==='red'?120:W-380;
+  for(const team of ['red','blue']){ const x0= MAPS[mapIndex].armies?.[team==='red'?0:1] ?? (team==='red'?120:W-380);
     for(let i=0;i<8;i++){ const s=SKINS[(Math.random()*SKINS.length)|0], w=WEAPONS[(Math.random()*WEAPONS.length)|0], a=ARMORS[(Math.random()*ARMORS.length)|0];
       let x, top=null; for(let k=0;top===null&&k<40;k++){ x=x0+Math.random()*260; top=surfaceUnder(x,0); } if(top===null)continue;   // nobody over a hole
       units.push(makeUnit(x,top,team,s.id,w.id,a.id)); } }
@@ -637,7 +637,7 @@ function toggleBattle(){ if(mode==='setup'){
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
 function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); roster=units.slice();
-  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); document.activeElement?.blur(); for(const k in keys) keys[k]=false; setMode('battle'); window.Sushi?.play(); }
+  quiet=looked=0; nearest=Infinity; army={red:0,blue:0}; units.forEach(u=>army[u.team]++); document.activeElement?.blur(); for(const k in keys) keys[k]=false; setMode('battle'); window.Sushi?.play(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
   if(mode!=='setup'){ units=roster; plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax})); }   // the fallen come back, and what was destroyed
   units.forEach(u=>Object.assign(u, u.kind==='vehicle' ? makeVehicle(u.sx,u.sy,u.team,u.vid)
@@ -656,7 +656,7 @@ function nearestEnemy(u){
     if(d<bd){bd=d;best=e;} }
   return best||fb;
 }
-function damage(t,dmg,kx,ky,src,soft){ if(!t.alive)return;
+function damage(t,dmg,kx,ky,src,soft){ if(!t.alive)return; quiet=0;
   if(src && src!==t && src.alive && src.team!==t.team){            // retaliate: lock onto whoever shot you
     const tMelee = t.kind==='unit' && wepById(t.weapon).cat==='melee';
     if(!(tMelee && src.kind==='vehicle' && src.domain==='air')){ t.lock=src; t.target=src; t.retarget=0.6; }
@@ -713,10 +713,10 @@ function collapsePlat(p){ const i=plats.indexOf(p); if(i<0) return; plats.splice
     vx:(Math.random()-0.5)*150, vy:-Math.random()*160-20, t:0.9+Math.random()*0.7, max:1.6, sz:3+Math.random()*5 });
   fx.push({type:'boom', x:p.x+p.w/2, y:p.y+p.h/2, r:Math.min(80,Math.max(p.w,p.h)*0.6), t:0.3, max:0.3});
 }
-function explode(x,y,team,dmg,rad,owner){ fx.push({type:'boom',x,y,r:rad,t:0.32,max:0.32});
+function explode(x,y,team,dmg,rad,owner,struck){ fx.push({type:'boom',x,y,r:rad,t:0.32,max:0.32});
   if(dmg<=0) return;
   for(const e of units){ if(!e.alive||e.team===team)continue; const cy=centerY(e),d=Math.hypot(e.x-x,cy-y);
-    if(d<rad){ const a=Math.atan2(cy-y,e.x-x); damage(e, dmg*(1-d/rad)+dmg*0.3, Math.cos(a)*340, Math.sin(a)*340-120, owner); } }
+    if(d<rad||e===struck){ const a=Math.atan2(cy-y,e.x-x); damage(e, d<rad?dmg*(1-d/rad)+dmg*0.3:dmg, Math.cos(a)*340, Math.sin(a)*340-120, owner); } }
   for(let i=plats.length-1;i>=0;i--){ const p=plats[i]; if(p.y>=GY-2 && !p.brick) continue;     // crumble nearby builds
     const cx=Math.max(p.x,Math.min(x,p.x+p.w)), cy=Math.max(p.y,Math.min(y,p.y+p.h)), dd=Math.hypot(x-cx,y-cy);
     if(dd<rad){ const fall=1-dd/rad; hitPlat(p, dmg*fall+dmg*0.3, Math.max(1,Math.round(dmg*fall/25)));
@@ -732,13 +732,14 @@ function spawnHazard(x,y,team,kind,owner,dmg){
   if(kind==='c4'){ hazards.push({ x, y:Math.min(y,GY-2), team, owner, det:true, dmg:dmg||140, r:115, t:1.4, max:1.4 }); return; }
   const fire=kind==='fire';
   hazards.push({ x, y:Math.min(y,GY-2), team, r:fire?62:72, dps:fire?26:5, slow:!fire, t:fire?3:4, max:fire?3:4, fire }); }
-function projDie(p){ if(p.aoe) explode(p.x,p.y,p.team,p.dmg,p.aoe,p.owner);
+function projDie(p,struck){ if(p.aoe) explode(p.x,p.y,p.team,p.dmg,p.aoe,p.owner,struck);   // struck: a hit on the nose of a big tank counts, however far its middle is
   if(p.hazard) spawnHazard(p.x,p.y,p.team,p.hazard,p.owner,p.dmg);
   if(p.nuke) screenFlash=1; }
 function launchStrike(m){ const st=strikeById(m.sid);
-  if(m.sid==='v2'){ const left=m.team==='red', x0=left?20:W-20, dxx=m.x-x0, tf=2.3;  // ballistic arc from your side
-    projs.push({ x:x0, y:GY-6, vx:dxx/tf, vy:-0.5*GRAV*tf, dmg:st.dmg, team:m.team, color:st.color, aoe:st.aoe, knock:480, grav:true, life:tf+2.5, r:7, strike:true }); return; }
-  if(st.kind==='ground'){ const left=m.team==='red', x0=left?12:W-12, dir=left?1:-1;
+  if(m.sid==='v2'){ const left=m.team==='red', x0=left?20:W-20, y0=(surfaceUnder(x0,0)??GY)-6, dxx=m.x-x0, tf=2.3;  // ballistic arc from your side, off the cliff if there is one
+    projs.push({ x:x0, y:y0, vx:dxx/tf, vy:(GY-6-y0-0.5*GRAV*tf*tf)/tf, dmg:st.dmg, team:m.team, color:st.color, aoe:st.aoe, knock:480, grav:true, life:tf+2.5, r:7, strike:true }); return; }
+  if(st.kind==='ground'){ const left=m.team==='red', dir=left?1:-1; let x0=left?12:W-12;
+    for(let d=12;d<150;d+=4) if(inWall(left?d:W-d,GY-14)) x0=left?d+8:W-d-8;                        // it starts in front of a wall at the edge
     projs.push({ x:x0, y:GY-14, vx:dir*st.speed, vy:0, dmg:st.dmg, team:m.team, color:st.color, aoe:st.aoe, knock:520, life:8, r:6, strike:true, detX:m.x }); }
   else if(st.carpet){ for(let i=0;i<6;i++){ const ox=m.x-150+i*60;
     projs.push({ x:ox, y:-30-Math.random()*60, vx:0, vy:st.fall, dmg:st.dmg, team:m.team, color:st.color, aoe:st.aoe, knock:300, life:8, r:5, strike:true }); } }
@@ -801,6 +802,8 @@ function updateVehicle(u,dt){
       if(ord==='retreat'){ u.vx-=Math.sign(dx)*sp*dt*8; u.moving=true; }
       else if(ord==='charge' && Math.abs(dx)>prefer){ u.vx+=Math.sign(dx)*sp*dt*8; u.moving=true; } else u.moving=false;
       u.vx=Math.max(-sp,Math.min(sp,u.vx));
+      if(u.onGround && Math.abs(u.vx)>1){ const ahead=u.x+Math.sign(u.vx)*vt.w*0.4;                   // brake before a hole
+        if(!plats.some(p=>!p.loose && ahead>=p.x && ahead<=p.x+p.w && p.y>=u.y-6)) u.vx=0; }
       u.vy+=GRAV*dt; const pf=u.y; u.x+=u.vx*dt; u.y+=u.vy*dt;
       if(u.x<vt.w/2){u.x=vt.w/2;} if(u.x>W-vt.w/2){u.x=W-vt.w/2;}
       u.onGround=false;
@@ -837,8 +840,8 @@ function playerControl(u,dt){
   if(keys.right){ u.vx+=sp*ctrl*dt*8; u.moving=true; }
   u.vx=Math.max(-sp,Math.min(sp,u.vx));
   // W = jump, or climb a tall wall/brick-stack ahead
-  if(keys.up && u.onGround){ const wt=wallTopAt(u.x+u.face*(u.size+6), u.y);
-    if(wt && u.y-wt.y>u.size*4){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } else u.vy=-JUMP; }
+  if(keys.up && u.onGround){ const wt=wallAhead(u);
+    if(wt?.tall){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } else u.vy=-JUMP; }
   // S = drop down through a platform (if there's ground below to land on)
   if(keys.down && u.onGround && !u.dropT){ let below=null;
     for(const p of plats){ if(u.x>=p.x&&u.x<=p.x+p.w && p.y>u.y+8 && p.y<u.y+420){ if(below===null||p.y<below)below=p.y; } }
@@ -854,16 +857,32 @@ function playerControl(u,dt){
   physics(u,dt);
 }
 // scan the column ahead and return the top of the contiguous wall/brick-stack (or null)
-function wallTopAt(ax,feetY){ let cur=feetY, found=false, L=Infinity, R=-Infinity;
+function wallTopAt(ax,feetY,gap=34){ let cur=feetY, found=false, L=Infinity, R=-Infinity;
   for(let it=0;it<40;it++){ let best=null;
-    for(const p of plats){ if(p.loose)continue; if(ax>=p.x-3 && ax<=p.x+p.w+3 && p.y<cur-1 && p.y+p.h>cur-34){ if(best===null||p.y<best.y) best=p; } }
+    for(const p of plats){ if(p.loose)continue; if(ax>=p.x-3 && ax<=p.x+p.w+3 && p.y<cur-1 && p.y+p.h>cur-gap){ if(best===null||p.y<best.y) best=p; } }
     if(!best) break; cur=best.y; found=true; L=Math.min(L,best.x); R=Math.max(R,best.x+best.w); }
   return found?{y:cur,left:L,right:R}:null; }
 // decide whether to hop a low ledge or scale a tall wall directly ahead
-function tryClimb(u){ if(!(u.onGround&&u.moving)) return; const wt=wallTopAt(u.x+u.face*(u.size+6), u.y); if(!wt) return;
+function wallAhead(u){ const ax=u.x+u.face*(u.size+6), wt=wallTopAt(ax,u.y); if(!wt) return null;
+  const all=wallTopAt(ax,u.y,u.size*3.5+2);                 // no room to stand on the step: it is a ladder, go all the way up
+  return all.y<wt.y-1 ? {...all,tall:true} : {...wt,tall:u.y-wt.y>u.size*4}; }
+function tryClimb(u){ if(!(u.onGround&&u.moving)) return; const wt=wallAhead(u); if(!wt) return;
   const h=u.y-wt.y;
-  if(h>6 && h<=u.size*4){ u.vy=-Math.sqrt(2*GRAV*(h+14)); }                              // short step → hop
-  else if(h>u.size*4){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } }
+  if(h>6 && !wt.tall){ u.vy=-Math.sqrt(2*GRAV*(h+14)); u.leap=u.face*80; }                              // short step → hop
+  else if(wt.tall){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } }
+// Cannot reach the enemy and got nowhere for two seconds (he is right above, or a floor is in between): walk around for a while.
+function lostWay(u,t,dt,reaches){ if(reaches){ u.detourT=0; u.markT=2; u.markX=u.x; u.markY=u.y; return false; }
+  if(u.detourT>0){ u.detourT-=dt; return true; }
+  u.markT=(u.markT??2)-dt; if(u.markT>0) return false;
+  const still=Math.hypot(u.x-(u.markX??-99),u.y-(u.markY??-99))<8; u.markT=2; u.markX=u.x; u.markY=u.y; if(!still) return false;
+  const floor=t.y>u.y+40 && plats.find(p=>u.x>=p.x-2&&u.x<=p.x+p.w+2&&Math.abs(p.y-u.y)<3);             // he is below: over the nearer edge
+  u.detour = floor ? (u.x-floor.x<floor.x+floor.w-u.x?-1:1) : (Math.random()<0.5?-1:1); u.detourT=1.5+Math.random()*3; return true; }
+// a gap that is not too wide: jump to the other side (from roof to roof)
+function leap(u,dir){ let to=null, gap=170;
+  for(const p of plats){ if(p.loose)continue; const g=(dir>0?p.x:p.x+p.w)-u.x; if(g*dir>0 && g*dir<gap && u.y-p.y<=110 && p.y-u.y<=400){ gap=g*dir; to=p; } }
+  if(!to) return false;
+  const up=Math.max(0,u.y-to.y)+30, down=up+to.y-u.y, t=Math.sqrt(2*up/GRAV)+Math.sqrt(2*down/GRAV);
+  u.vy=-Math.sqrt(2*GRAV*up); u.vx=u.leap=dir*(gap+u.size+6)/t; u.onGround=false; return true; }
 function physics(u,dt){
   if(u.alive && u.climbing){                          // scaling a wall / brick stack
     u.y -= 160*dt; u.vy=0; if(u.climbX!==undefined) u.x=u.climbX;
@@ -890,6 +909,16 @@ function physics(u,dt){
   if(u.y>H+140){ u.alive=false; u.deadT=99; }   // fell into a pit / off the map
 }
 
+// Both sides want to fight and cannot: a pit between two swordsmen, two bombers in the air.
+// Nobody hurt for 30 seconds and the two sides no nearer to each other: a draw.
+let quiet=0, looked=0, nearest=Infinity;
+function stuck(dt){ quiet+=dt; looked+=dt;
+  if(controlled?.alive || orders.red!=='charge' || orders.blue!=='charge' || strikes.some(m=>!m.fired) || projs.some(p=>p.strike)){ quiet=0; return false; }
+  if(looked<2) return false; looked=0;
+  const men=units.filter(u=>u.alive), foes=men.filter(u=>u.team==='blue'); let now=Infinity;
+  for(const u of men) if(u.team==='red') for(const e of foes) now=Math.min(now,Math.hypot(e.x-u.x,centerY(e)-centerY(u)));
+  if(now<nearest-8){ nearest=now; quiet=0; }
+  return quiet>30; }
 function updateBattle(dt){
   for(const u of units){
     if(u.kind==='vehicle'){ updateVehicle(u,dt); continue; }
@@ -914,12 +943,14 @@ function updateBattle(dt){
       const ctrl = u.onGround?1:AIRCTRL;
       const ord = orders[u.team]||'charge';
       if(ord==='retreat'){ u.vx -= Math.sign(dx)*sp*ctrl*dt*8; u.moving=true; }        // fall back toward own side
+      else if(ord==='charge' && lostWay(u,t,dt,d<=reach&&los)){ u.face=u.detour; u.vx += u.detour*sp*ctrl*dt*8; u.moving=true; }
       else if(ord==='charge'){
         if(w.cat==='ranged' && !los){ u.vx += Math.sign(dx)*sp*ctrl*dt*8; u.moving=true; }   // shot blocked → advance for a clear line
         else if(Math.abs(dx)>prefer){ u.vx += Math.sign(dx)*sp*ctrl*dt*8; u.moving=true; }
         else if(w.cat==='ranged' && Math.abs(dx)<w.range*0.32){ u.vx -= Math.sign(dx)*sp*ctrl*dt*6; u.moving=true; }
       }   // 'hold' = stand ground & fight; 'stop' = freeze (handled below)
       u.vx = Math.max(-sp,Math.min(sp,u.vx));
+      if(u.leap){ if(u.onGround) u.leap=0; else u.vx=u.leap; }
       tryClimb(u);   // hop low ledges / scale walls & brick stacks
       if(w.cat==='ranged') u.aim=Math.atan2(cyT-cyU,t.x-u.x);
       // attack
@@ -938,7 +969,7 @@ function updateBattle(dt){
     // ledge guard: don't step off into a deadly gap (no platform to land on or climb ahead)
     if(u.onGround && Math.abs(u.vx)>1){ const dir=Math.sign(u.vx), ahead=u.x+dir*(u.size+6);
       let safe=false; for(const p of plats){ if(p.loose)continue; if(ahead>=p.x && ahead<=p.x+p.w && p.y>=u.y-u.size*7){ safe=true; break; } }
-      if(!safe) u.vx=0; }
+      if(!safe && !((orders[u.team]||'charge')==='charge' && leap(u,dir))) u.vx=0; }
     physics(u,dt);
   }
   // projectiles (straight-line; bombs/shells use gravity)
@@ -953,7 +984,7 @@ function updateBattle(dt){
         if(p.pierce){ if(p.hit&&p.hit.has(e)) continue;          // never hit the same target twice
           if((p.hitCount||0)>=3){ p.dead=true; break; }          // pierce cap: 3 soldiers, then gone
           (p.hit||(p.hit=new Set())).add(e); p.hitCount=(p.hitCount||0)+1; }
-        if(p.aoe){ projDie(p); p.dead=true; break; }
+        if(p.aoe){ projDie(p,e); p.dead=true; break; }
         const a=Math.atan2(p.vy,p.vx); damage(e,p.dmg,Math.cos(a)*p.knock,Math.sin(a)*p.knock-p.knock*0.3,p.owner,p.soft); if(p.slow)e.slow=Math.max(e.slow,1.2);
         if(!p.pierce){ p.dead=true; break; } } }
   }
@@ -977,12 +1008,15 @@ function updateBattle(dt){
   // remove units that fell far away
   units=units.filter(u=> u.alive || u.deadT < (u.kind==='vehicle'?4:10));   // corpses linger 10s
   const r=units.filter(u=>u.alive&&u.team==='red').length, b=units.filter(u=>u.alive&&u.team==='blue').length;
-  if(r===0||b===0){ setMode('over');
+  const draw = r>0 && b>0 && stuck(dt);
+  if(r===0||b===0||draw){ setMode('over');
     // the board: how many the winning side beat. In a level only your own win counts.
-    const counts=(r>0||b>0) && (!level || (playerTeam==='red'?r:b)>0);
+    const counts=(r>0)!==(b>0) && (!level || (playerTeam==='red'?r:b)>0);
     window.Sushi?.over(counts?{'largest-battle':r>0?army.blue:army.red}:{},{into:'#banner'});
     const bt=document.getElementById('bTitle');
-    if(level){ const won = playerTeam==='red'? b===0 : r===0;
+    const why=document.getElementById('bWhy'); why.textContent = draw?'Nobody can reach anybody':'Press Reset to set up again';
+    if(draw){ bt.textContent='Draw'; bt.style.color='#fff'; }
+    else if(level){ const won = playerTeam==='red'? b===0 : r===0;
       bt.textContent = won? '🎉 LEVEL CLEARED' : '💀 DEFEATED'; bt.style.color = won? '#3fb950' : '#f85149'; }
     else if(r===0&&b===0){bt.textContent='Mutual Destruction';bt.style.color='#fff';}
     else if(b===0){bt.textContent='🔴 Red Wins!';bt.style.color='var(--red)';}

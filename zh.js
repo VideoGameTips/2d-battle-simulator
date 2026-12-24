@@ -43,8 +43,8 @@ window.Sushi?.words({
   'Map code (copied to clipboard — paste it into Load to restore):': '这张地图的代码（已经复制好了，以后贴到「读地图」里）：', 'Paste a saved map code:': '把地图的代码贴在这里：', 'Invalid map code': '这个代码不对',
 
   // on the field
-  '{team} → {order}': '{team} → {order}', 'Sandbox mode': '随便玩', 'Map loaded': '地图读好了', 'Place your ({team}) units only': '这一关你是{team}，只能放{team}的人', 'Unit limit reached ({0})': '最多只能放 {0} 个', 'Over power budget!': '⚡ 不够了！',
+  '{team} → {order}': '{team} → {order}', 'Sandbox mode': '随便玩', 'Map loaded': '地图读好了', 'Place your ({team}) units only': '这一关你是{team}，只能放{team}的人', 'Unit limit reached ({0})': '最多只能放 {0} 个', 'Over power budget!': '战力不够了！', 'Both teams need somebody': '两队都要有人', 'The map stays as it is in a level': '关卡里不能改地图',
   '🎯 {level} — {what}': '🎯 {level} — {what}', 'Controlling {who} — WASD + aim + Space': '你来控制{who} — WASD 走，鼠标瞄准，空格打', 'Armed {0} fighters with {weapon}': '{0} 个人都换上了{weapon}',
   '{level}  ·  Units {0}/{1}  ·  {what}': '{level}  ·  {0}/{1} 个  ·  {what}', '{level}  ·  ⚡ {0}/{1}  ·  {what}': '{level}  ·  ⚡ {0}/{1}  ·  {what}',
-  '🎉 LEVEL CLEARED': '🎉 过关了', '💀 DEFEATED': '💀 输了', 'Mutual Destruction': '两边都没了', '🔴 Red Wins!': '🔴 红队赢了！', '🔵 Blue Wins!': '🔵 蓝队赢了！', 'Press Reset to set up again': '按「重来」再打一次',
+  '🎉 LEVEL CLEARED': '🎉 过关了', '💀 DEFEATED': '💀 输了', 'Mutual Destruction': '两边都没了', 'Draw': '平局', 'Nobody can reach anybody': '谁也够不到谁', '🔴 Red Wins!': '🔴 红队赢了！', '🔵 Blue Wins!': '🔵 蓝队赢了！', 'Press Reset to set up again': '按「重来」再打一次',
 });
