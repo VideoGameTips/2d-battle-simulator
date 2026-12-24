@@ -433,7 +433,7 @@ const ORDERS=[{id:'charge',name:'Charge',em:'⚔️'},{id:'hold',name:'Hold',em:
 const orderGrid=document.getElementById('orderGrid');
 ORDERS.forEach(o=>{ const el=document.createElement('div'); el.className='chip';
   el.innerHTML=`<span class="em">${o.em}</span><span class="nm">${o.name}</span>`;
-  el.onclick=()=>{ orders[brush.team]=o.id; refreshOrders(); toast((brush.team==='red'?'🔴 Red':'🔵 Blue')+' → '+o.name); }; orderGrid.appendChild(el); });
+  el.onclick=()=>{ if(level&&brush.team!==playerTeam) return; orders[brush.team]=o.id; refreshOrders(); toast((brush.team==='red'?'🔴 Red':'🔵 Blue')+' → '+o.name); }; orderGrid.appendChild(el); });
 function refreshOrders(){ [...orderGrid.children].forEach((c,i)=>c.classList.toggle('sel', ORDERS[i].id===orders[brush.team])); }
 const levelGrid=document.getElementById('levelGrid');
 LEVELS.forEach((L,i)=>{ const el=document.createElement('div'); el.className='chip';
@@ -446,6 +446,7 @@ function sel(grid,id,arr){ [...grid.children].forEach((c,i)=>c.classList.toggle(
 const mapSel=document.getElementById('mapSel');
 MAPS.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=m.name; mapSel.appendChild(o); });
 mapSel.onchange=()=>{ if(mode!=='setup') resetBattle();
+  if(level) leaveLevel();
   mapIndex=+mapSel.value; plats=MAPS[mapIndex].build(); waters=[]; mapItems=MAPS[mapIndex].items?MAPS[mapIndex].items():[];
   units.forEach(u=>{ if(u.domain!=='air') u.y=u.sy=footing(u.x,u.y)??surfaceUnder(u.x,0)??u.y; }); };   // nobody hangs in the air or stands inside a wall
 document.getElementById('teamRed').onclick=()=>setTeam('red');
@@ -526,17 +527,18 @@ function makeUnit(x,feetY,team,skinId,weaponId,armorId='none'){
     swing:0, hit:0, flash:0, recoil:0, aim:undefined, moving:false, walk:0,
     climbing:false, climbWall:null, lean:0, leanV:0, hipKick:0, hipKickV:0, lock:null, deadT:0, ragA:0, ragV:0, ragTarget:0 };
 }
-function brushPower(){ if(brush.kind==='vehicle'){ const v=vehById(brush.vehicle); return Math.round(v.hp/6+v.dmg*1.5); }
-  const s=skinById(brush.skin), ar=armorById(brush.armor); return Math.round(weaponPower(brush.weapon)*(s.hp/100)*(1+ar.dr+ar.hp/150)); }
+const brushPower = () => unitPower(brush.kind==='vehicle' ? {kind:'vehicle', vt:vehById(brush.vehicle)} : brush);
+const strikePower = id => { const s=strikeById(id); return Math.round(s.dmg*(s.carpet?6:1)*1.5 + s.aoe*0.6); };   // counted like a vehicle's gun
+function levelUsed(){ const mine=units.filter(u=>u.team===playerTeam), hits=strikes.filter(m=>m.team===playerTeam);
+  return level.limitType==='units' ? mine.length+hits.length : mine.reduce((s,u)=>s+unitPower(u),0)+hits.reduce((s,m)=>s+strikePower(m.sid),0); }
 function levelBlocks(extra){ if(!level) return false;            // returns true if placement not allowed
   if(brush.team!==playerTeam){ toast('Place your ('+playerTeam+') units only'); return true; }
-  const mine=units.filter(u=>u.team===playerTeam);
-  if(level.limitType==='units'){ if(mine.length>=level.limit){ toast('Unit limit reached ('+level.limit+')'); return true; } return false; }
-  if(mine.reduce((s,u)=>s+unitPower(u),0)+extra > level.limit){ toast('Over power budget!'); return true; } return false; }
+  if(level.limitType==='units'){ if(extra>0 && levelUsed()>=level.limit){ toast('Unit limit reached ('+level.limit+')'); return true; } return false; }
+  if(extra>0 && levelUsed()+extra > level.limit){ toast('Over power budget!'); return true; } return false; }
 function spawnUnit(x,y){
-  const s=skinById(brush.skin); if(x<14||x>W-14) return;
+  if(x<14||x>W-14||y<0||y>H) return;      // dragged off the field
   if(levelBlocks(brushPower())) return;
-  let top=surfaceUnder(x,y); if(top===null) top=y;       // no ground under cursor → drop (may fall into pit)
+  const top=footing(x,y)??y;                             // no ground under cursor → drop (may fall into pit)
   units.push(makeUnit(x,top,brush.team,brush.skin,brush.weapon,brush.armor));
 }
 function loadLevel(i){ const L=LEVELS[i]; level=L; playerTeam='red';
@@ -547,7 +549,7 @@ function loadLevel(i){ const L=LEVELS[i]; level=L; playerTeam='red';
   const U=(x,sk,w,a)=>units.push(makeUnit(x,g(x),'blue',sk,w,a||'none'));
   const V=(x,v)=>units.push(makeVehicle(x, vehById(v).domain==='air'?0:g(x),'blue',v));
   L.place(g,U,V);
-  setTeam('red'); brush.kind='unit';
+  orders={red:'charge',blue:'charge'}; setTeam('red'); brush.kind='unit';
   setMode('setup'); toast('🎯 '+L.name+' — '+L.brief);
 }
 function makeVehicle(x,baseY,team,vid){ const vt=vehById(vid); const air=vt.domain==='air';
@@ -556,10 +558,10 @@ function makeVehicle(x,baseY,team,vid){ const vt=vehById(vid); const air=vt.doma
     cd:Math.random()*vt.fireCd, target:null, retarget:0, lock:null, alive:true, hit:0, flash:0, recoil:0, aim: team==='red'?0:Math.PI,
     moving:false, walk:0, bob:Math.random()*6, deadT:0, ragA:0, ragV:0, crashFall:false, slow:0 };
 }
-function spawnVehicle(x,y){ const vt=vehById(brush.vehicle); if(!vt||x<40||x>W-40) return;
+function spawnVehicle(x,y){ const vt=vehById(brush.vehicle); if(!vt||x<40||x>W-40||y<0||y>H) return;
   if(levelBlocks(brushPower())) return;
   if(vt.domain==='air'){ units.push(makeVehicle(x,0,brush.team,brush.vehicle)); }
-  else { let top=surfaceUnder(x,y); if(top===null) top=GY; units.push(makeVehicle(x,top,brush.team,brush.vehicle)); }
+  else units.push(makeVehicle(x,footing(x,y)??GY,brush.team,brush.vehicle));
 }
 // generic body geometry (units = tall humanoid; vehicles = box)
 function bodyCY(u){ return u.y - u.size*1.4 - u.size*0.65; } // humanoid torso center
@@ -574,18 +576,20 @@ let dragging=false,lastPlace=null;
 cv.addEventListener('contextmenu',e=>e.preventDefault());
 cv.addEventListener('pointerdown',e=>{ if(mode!=='setup')return; const p=toWorld(e);
   if(e.button===2){ if(brush.kind==='build'){ eraseAt(p.x,p.y); return; }
-    const m=strikes.find(s=>Math.abs(s.x-p.x)<24); if(m){ strikes.splice(strikes.indexOf(m),1); return; }
-    const u=unitAt(p.x,p.y); if(u)units.splice(units.indexOf(u),1); return; }
-  if(brush.kind==='control'){ const u=unitAt(p.x,p.y); if(u && u.kind!=='vehicle'){ controlled=u; toast('Controlling '+skinById(u.skin).name+' — WASD + aim + Space'); } return; }
-  if(brush.kind==='build'){ const t=brush.tool;
+    takeAway(p.x,p.y); return; }
+  if(brush.kind==='control'){ const u=unitAt(p.x,p.y); if(u && u.kind!=='vehicle' && !(level&&u.team!==playerTeam)){ if(controlled===u){ controlled=null; return; } controlled=u; toast('Controlling '+skinById(u.skin).name+' — WASD + aim + Space'); } return; }
+  if(brush.kind==='build'){ const t=brush.tool; if(level){ toast('The map stays as it is in a level'); return; }
     if(t==='ground'||t==='water'){ buildDrag={x0:p.x,y0:p.y,x1:p.x,y1:p.y}; }
     else if(t==='erase'){ eraseAt(p.x,p.y); }
     else { const top=surfaceUnder(p.x,p.y); mapItems.push({type:t, x:p.x, y:top===null?GY:top, armed:t==='mine'}); }
     return; }
-  if(brush.kind==='strike'){ const st=strikeById(brush.strike); strikes.push({ x:p.x, team:brush.team, sid:brush.strike, t:st.delay, max:st.delay, fired:false }); return; }
+  if(brush.kind==='strike'){ const st=strikeById(brush.strike); if(levelBlocks(strikePower(st.id))) return; strikes.push({ x:p.x, team:brush.team, sid:brush.strike, t:st.delay, max:st.delay, fired:false }); return; }
   if(brush.kind==='vehicle'){ spawnVehicle(p.x,p.y); return; }
   const u=unitAt(p.x,p.y);
-  if(u && u.kind!=='vehicle'){ if(u.team!==brush.team) u.country=pickCountry(brush.team); u.weapon=brush.weapon; u.team=brush.team; u.armor=brush.armor;
+  if(u && u.kind!=='vehicle'){
+    if(level && u.team!==playerTeam){ toast('Place your ('+playerTeam+') units only'); return; }
+    if(levelBlocks(level?.limitType==='units' ? 0 : unitPower({...u,weapon:brush.weapon,armor:brush.armor})-unitPower(u))) return;
+    if(u.team!==brush.team) u.country=pickCountry(brush.team); u.weapon=brush.weapon; u.team=brush.team; u.armor=brush.armor;
     u.maxHp=skinById(u.skin).hp+armorById(u.armor).hp; u.hp=u.maxHp; flash(u.x,bodyCY(u),'#ffd166'); return; }
   dragging=true; lastPlace=p; spawnUnit(p.x,p.y); });
 addEventListener('pointermove',e=>{ if(mode!=='setup')return; const p=toWorld(e);
@@ -602,13 +606,20 @@ function eraseAt(x,y){
   for(let i=plats.length-1;i>=0;i--){ const p=plats[i]; if(x>p.x&&x<p.x+p.w&&y>p.y&&y<p.y+p.h){ plats.splice(i,1); return; } }
 }
 
-function armEveryone(wid){ units.forEach(u=>u.weapon=wid); toast('Armed '+units.length+' fighters with '+wepById(wid).name); }
+// a unit or a strike marker. In a level only your own.
+function takeAway(x,y){ const mine=t=>!level||t===playerTeam;
+  const m=strikes.find(s=>Math.abs(s.x-x)<24 && Math.abs(GY-8-y)<40 && mine(s.team)); if(m){ strikes.splice(strikes.indexOf(m),1); return true; }
+  const u=unitAt(x,y); if(!u||!mine(u.team)) return false; units.splice(units.indexOf(u),1); if(u===controlled)controlled=null; return true; }
+function armEveryone(wid){ if(level&&mode!=='setup') return;
+  const men=units.filter(u=>u.kind!=='vehicle'&&(!level||u.team===playerTeam)), before=men.map(u=>u.weapon); men.forEach(u=>u.weapon=wid);
+  if(level&&level.limitType!=='units'&&levelUsed()>level.limit){ men.forEach((u,i)=>u.weapon=before[i]); toast('Over power budget!'); return; }
+  toast('Armed '+men.length+' fighters with '+wepById(wid).name); }
 let toastT=0,toastMsg='';
 function toast(m){ toastMsg=m; toastT=1.6; }
 function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup');
   for(const team of ['red','blue']){ const x0= team==='red'?120:W-380;
     for(let i=0;i<8;i++){ const s=SKINS[(Math.random()*SKINS.length)|0], w=WEAPONS[(Math.random()*WEAPONS.length)|0], a=ARMORS[(Math.random()*ARMORS.length)|0];
-      const x=x0+Math.random()*260; let top=surfaceUnder(x,0); if(top===null)top=GY;
+      let x, top=null; for(let k=0;top===null&&k<40;k++){ x=x0+Math.random()*260; top=surfaceUnder(x,0); } if(top===null)continue;   // nobody over a hole
       units.push(makeUnit(x,top,team,s.id,w.id,a.id)); } }
 }
 
@@ -619,7 +630,10 @@ function setMode(m){ mode=m; if(m==='over')overAt=performance.now(); if(m==='set
   startBtn.classList.toggle('battle',m==='battle');
   document.getElementById('banner').style.display=m==='over'?'flex':'none';
   document.getElementById('hint').style.display=m==='setup'?'block':'none'; }
-function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
+function toggleBattle(){ if(mode==='setup'){
+    if(!['red','blue'].every(t=>units.some(u=>u.team===t))) toast('Both teams need somebody');
+    else if(level && levelUsed()>level.limit) toast(level.limitType==='units'?'Unit limit reached ('+level.limit+')':'Over power budget!');
+    else startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
 function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); roster=units.slice();
@@ -1427,9 +1441,7 @@ function render(){
       ctx.beginPath(); ctx.moveTo(0,-5); ctx.lineTo(len,0); ctx.lineTo(0,5); ctx.closePath(); ctx.fill();                          // hot cone
       ctx.fillStyle='#fff'; ctx.beginPath(); ctx.arc(0,0,3.5*k+1.5,0,7); ctx.fill(); ctx.globalAlpha=1; ctx.restore(); } }
   // level budget HUD
-  if(level){ const mine=units.filter(u=>u.team===playerTeam);
-    const used = level.limitType==='units'? mine.length : mine.reduce((s,u)=>s+unitPower(u),0);
-    const over = used>level.limit;
+  if(level){ const used=levelUsed(), over = used>level.limit;
     ctx.font='bold 18px Segoe UI'; ctx.textAlign='center'; ctx.fillStyle=over?'#f85149':'#ffd166';
     ctx.fillText(level.name+'  ·  '+(level.limitType==='units'?('Units '+used+'/'+level.limit):('⚡ '+used+'/'+level.limit))+'  ·  '+level.brief, W/2, 92);
     ctx.textAlign='left'; }
