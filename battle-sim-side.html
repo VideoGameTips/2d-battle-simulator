@@ -441,7 +441,7 @@ LEVELS.forEach((L,i)=>{ const el=document.createElement('div'); el.className='ch
   el.onclick=()=>{ loadLevel(i); [...levelGrid.children].forEach((c,j)=>c.classList.toggle('sel',j===i)); }; levelGrid.appendChild(el); });
 (()=>{ const el=document.createElement('div'); el.className='chip';
   el.innerHTML='<span class="em">✕</span><span class="nm">Sandbox<span class="st">exit level</span></span>';
-  el.onclick=()=>{ level=null; playerTeam=null; clearSel(levelGrid); toast('Sandbox mode'); }; levelGrid.appendChild(el); })();
+  el.onclick=()=>{ leaveLevel(); toast('Sandbox mode'); }; levelGrid.appendChild(el); })();
 function sel(grid,id,arr){ [...grid.children].forEach((c,i)=>c.classList.toggle('sel',arr[i].id===id)); }
 const mapSel=document.getElementById('mapSel');
 MAPS.forEach((m,i)=>{ const o=document.createElement('option'); o.value=i; o.textContent=m.name; mapSel.appendChild(o); });
@@ -459,7 +459,9 @@ speedEl.oninput=()=>{ speed=+speedEl.value; speedVal.textContent=speed+'×'; };
 const startBtn=document.getElementById('startBtn');
 startBtn.onclick=toggleBattle;
 document.getElementById('resetBtn').onclick=resetBattle;
-document.getElementById('clearBtn').onclick=()=>{ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup'); };
+document.getElementById('clearBtn').onclick=clearField;
+function clearField(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup'); }
+function leaveLevel(){ level=null; playerTeam=null; clearSel(levelGrid); }
 document.getElementById('randBtn').onclick=randomArmy;
 function saveMap(){ const R=r=>[Math.round(r.x),Math.round(r.y),Math.round(r.w),Math.round(r.h)];
   const data={ p:plats.map(R), w:waters.map(R),
@@ -482,14 +484,20 @@ document.getElementById('saveBtn').onclick=()=>{ const code=saveMap();
   prompt('Map code (copied to clipboard — paste it into Load to restore):', code); };
 document.getElementById('loadBtn').onclick=()=>{ const s=prompt('Paste a saved map code:'); if(!s)return;
   try{ loadMap(s); toast('Map loaded'); }catch(e){ alert('Invalid map code'); } };
-addEventListener('keydown',e=>{ const k=e.key.toLowerCase();
+// By the place of the key, not its letter: also with Chinese input or caps lock on.
+const KEYS={KeyW:'up',ArrowUp:'up',KeyA:'left',ArrowLeft:'left',KeyS:'down',ArrowDown:'down',KeyD:'right',ArrowRight:'right'};
+const steering=()=>controlled && mode==='battle';
+addEventListener('keydown',e=>{ if(e.ctrlKey||e.metaKey||e.altKey||e.target.closest?.('select,textarea')) return;
   if(e.code==='Space'){ e.preventDefault();
-    if(controlled && controlled.alive && mode==='battle') keys[' ']=true;   // Space = attack while controlling
-    else toggleBattle();
+    if(steering()) keys.fire=true;                                                            // attack while controlling
+    else if(!e.repeat && !(mode==='over' && performance.now()-overAt<1000)) toggleBattle();   // still hammering Space when the last one falls: not a new battle
     return; }
-  keys[k]=true;
-  if(k==='r')resetBattle(); else if(k==='c'){units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup');} });
-addEventListener('keyup',e=>{ if(e.code==='Space'){keys[' ']=false;return;} keys[e.key.toLowerCase()]=false; });
+  const go=KEYS[e.code];
+  if(go){ if(steering()){ e.preventDefault(); keys[go]=true; } return; }
+  if(e.repeat) return;
+  if(e.code==='KeyR') resetBattle(); else if(e.code==='KeyC' && !steering()) clearField(); });
+addEventListener('keyup',e=>{ if(e.code==='Space') keys.fire=false; else if(KEYS[e.code]) keys[KEYS[e.code]]=false; });
+addEventListener('blur',()=>{ for(const k in keys) keys[k]=false; });                         // nobody lets go of a key in another window
 cv.addEventListener('pointermove',e=>{ const p=toWorld(e); mouse.x=p.x; mouse.y=p.y; });
 
 /* ===================== TERRAIN HELPERS ===================== */
@@ -597,7 +605,7 @@ function eraseAt(x,y){
 function armEveryone(wid){ units.forEach(u=>u.weapon=wid); toast('Armed '+units.length+' fighters with '+wepById(wid).name); }
 let toastT=0,toastMsg='';
 function toast(m){ toastMsg=m; toastT=1.6; }
-function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;level=null;setMode('setup');
+function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash=0;controlled=null;leaveLevel(); setMode('setup');
   for(const team of ['red','blue']){ const x0= team==='red'?120:W-380;
     for(let i=0;i<8;i++){ const s=SKINS[(Math.random()*SKINS.length)|0], w=WEAPONS[(Math.random()*WEAPONS.length)|0], a=ARMORS[(Math.random()*ARMORS.length)|0];
       const x=x0+Math.random()*260; let top=surfaceUnder(x,0); if(top===null)top=GY;
@@ -606,7 +614,8 @@ function randomArmy(){ units=[];projs=[];fx=[];hazards=[];strikes=[];screenFlash
 
 /* ===================== FLOW ===================== */
 let army = { red:0, blue:0 };   // how many went into this battle on each side
-function setMode(m){ mode=m; if(m==='setup')window.Sushi?.show(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
+let overAt = 0;
+function setMode(m){ mode=m; if(m==='over')overAt=performance.now(); if(m==='setup')window.Sushi?.show(); startBtn.textContent=m==='battle'?'⏸ Pause':'▶ Start';
   startBtn.classList.toggle('battle',m==='battle');
   document.getElementById('banner').style.display=m==='over'?'flex':'none';
   document.getElementById('hint').style.display=m==='setup'?'block':'none'; }
@@ -614,7 +623,7 @@ function toggleBattle(){ if(mode==='setup'){ if(units.length)startBattle(); }
   else if(mode==='battle'){ paused=!paused; startBtn.textContent=paused?'▶ Resume':'⏸ Pause'; }
   else if(mode==='over') resetBattle(); }
 function startBattle(){ paused=false; projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;}); platsSave=plats.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax})); units.forEach(u=>{u.sx=u.x;u.sy=u.y;}); roster=units.slice();
-  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); setMode('battle'); window.Sushi?.play(); }
+  army={red:0,blue:0}; units.forEach(u=>army[u.team]++); document.activeElement?.blur(); for(const k in keys) keys[k]=false; setMode('battle'); window.Sushi?.play(); }
 function resetBattle(){ projs=[];fx=[];hazards=[];screenFlash=0; strikes.forEach(m=>{m.fired=false;m.t=m.max;}); mapItems.forEach(it=>{if(it.type==='mine')it.armed=true;});
   if(mode!=='setup'){ units=roster; plats=platsSave.map(p=>({x:p.x,y:p.y,w:p.w,h:p.h,brick:p.brick,hard:p.hard,hmax:p.hmax,hits:p.hmax})); }   // the fallen come back, and what was destroyed
   units.forEach(u=>Object.assign(u, u.kind==='vehicle' ? makeVehicle(u.sx,u.sy,u.team,u.vid)
@@ -685,7 +694,7 @@ function hitPlat(p,dmg,impacts){
   if(p.y>=GY-2) return; if(p.hp===undefined) p.hp=platHP(p);
   p.hp-=dmg; if(p.hp<=0) collapsePlat(p); }
 function collapsePlat(p){ const i=plats.indexOf(p); if(i<0) return; plats.splice(i,1);
-   const n=Math.min(20, Math.max(4, Math.round(p.w*p.h/700)));
+  const n=Math.min(20, Math.max(4, Math.round(p.w*p.h/700)));
   for(let k=0;k<n;k++) fx.push({type:'debris', x:p.x+Math.random()*p.w, y:p.y+Math.random()*p.h,
     vx:(Math.random()-0.5)*150, vy:-Math.random()*160-20, t:0.9+Math.random()*0.7, max:1.6, sz:3+Math.random()*5 });
   fx.push({type:'boom', x:p.x+p.w/2, y:p.y+p.h/2, r:Math.min(80,Math.max(p.w,p.h)*0.6), t:0.3, max:0.3});
@@ -810,18 +819,18 @@ function playerControl(u,dt){
   u.face = mouse.x>=u.x?1:-1;
   if(w.cat==='ranged') u.aim=Math.atan2(mouse.y-cyU, mouse.x-u.x);
   const sp=u.speed*BASE*(u.slow>0?0.45:1)*armorById(u.armor).spd, ctrl=u.onGround?1:AIRCTRL;
-  if(keys['a']||keys['arrowleft']){ u.vx-=sp*ctrl*dt*8; u.moving=true; }
-  if(keys['d']||keys['arrowright']){ u.vx+=sp*ctrl*dt*8; u.moving=true; }
+  if(keys.left){ u.vx-=sp*ctrl*dt*8; u.moving=true; }
+  if(keys.right){ u.vx+=sp*ctrl*dt*8; u.moving=true; }
   u.vx=Math.max(-sp,Math.min(sp,u.vx));
   // W = jump, or climb a tall wall/brick-stack ahead
-  if((keys['w']||keys['arrowup']) && u.onGround){ const wt=wallTopAt(u.x+u.face*(u.size+6), u.y);
+  if(keys.up && u.onGround){ const wt=wallTopAt(u.x+u.face*(u.size+6), u.y);
     if(wt && u.y-wt.y>u.size*4){ u.climbing=true; u.climbY=wt.y; u.climbX = u.face>0? wt.left-u.size*0.55 : wt.right+u.size*0.55; } else u.vy=-JUMP; }
   // S = drop down through a platform (if there's ground below to land on)
-  if((keys['s']||keys['arrowdown']) && u.onGround && !u.dropT){ let below=null;
+  if(keys.down && u.onGround && !u.dropT){ let below=null;
     for(const p of plats){ if(u.x>=p.x&&u.x<=p.x+p.w && p.y>u.y+8 && p.y<u.y+420){ if(below===null||p.y<below)below=p.y; } }
     if(below!==null){ u.dropT=0.25; u.y+=4; u.vy=40; u.onGround=false; } }
   // Space = attack toward cursor
-  if(keys[' '] && u.cd<=0){ u.cd=w.cd;
+  if(keys.fire && u.cd<=0){ u.cd=w.cd;
     if(w.cat==='melee'){ u.swing=1; const reach=w.range+u.size+14;
       fx.push({type:'slash',x:u.x+u.face*u.size,y:cyU,face:u.face,len:reach,color:w.color,t:0.16,max:0.16});
       let best=null,bd=1e9; for(const e of units){ if(!e.alive||e.team===u.team)continue; const dx=e.x-u.x; if(Math.sign(dx)!==u.face&&Math.abs(dx)>u.size)continue; const d=Math.hypot(dx,centerY(e)-cyU); if(d<=reach&&d<bd){bd=d;best=e;} }
